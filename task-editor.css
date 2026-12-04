@@ -10,31 +10,60 @@
 #taskDoc button:disabled{opacity:.55;cursor:wait}
 #taskDoc :focus-visible{outline:2px solid #6650cf;outline-offset:2px}
 #taskDoc .taskToolbar{padding-block:7px;flex-wrap:wrap}
-#taskDoc .taskDocBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,325px);flex:1;min-height:0}
-.taskPaperArea{overflow:auto;padding:28px clamp(14px,4vw,48px)}
-.taskSheet{box-sizing:border-box;margin:0 auto;width:min(100%,760px);min-height:100%;padding:clamp(20px,5vw,68px);background:var(--doc-paper);border:1px solid var(--doc-line);box-shadow:0 6px 24px #26375b0d;outline:none;font-size:16px;line-height:1.65;overflow-wrap:anywhere}
+#taskDoc .taskDocBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,340px);flex:1;min-height:0}
+.taskPaperArea{overflow:auto;padding:24px 12px 24px 24px}
+.taskSheet,.taskDataSheet,.taskDocSettings{background:var(--doc-paper);border:1px solid var(--doc-line);box-shadow:0 4px 18px #26375b0d}
+.taskSheet{box-sizing:border-box;margin:0 auto;width:min(100%,760px);min-height:100%;padding:clamp(20px,5vw,64px);outline:none;font-size:16px;line-height:1.65;overflow-wrap:anywhere}
 .taskSheet:empty::before{content:attr(data-placeholder);color:#727f92;pointer-events:none}
 .taskSheet p{margin:0 0 .85em}.taskSheet h1,.taskSheet h2,.taskSheet h3,.taskSheet h4{margin:1em 0 .4em;line-height:1.25}.taskSheet table{width:100%;border-collapse:collapse}.taskSheet th,.taskSheet td{border:1px solid var(--doc-line);padding:6px;vertical-align:top}.taskSheet th{background:#f1eefb;text-align:left}.taskSheet pre{white-space:pre-wrap}
-.taskDocForm{overflow:auto;padding:19px;background:#fff;border-left:1px solid var(--doc-line)}
+.taskDocForm{display:grid;align-content:safe center;overflow:auto;padding:24px 20px 24px 8px}
+.taskDataSheet,.taskDocSettings{padding:19px}
+.taskDocSettings{margin-top:10px;padding-block:12px}
+.taskDocSettings summary,.taskDocMaterials summary{cursor:pointer;font-size:13px;font-weight:650}
 .taskDocForm h3{margin:0 0 14px;font-size:16px}.taskDocForm label{display:block;font-size:13px;font-weight:650;margin:12px 0 4px;color:var(--doc-ink)}
 .taskDocForm select,.taskDocForm input,.taskDocForm textarea{width:100%;font:inherit;font-size:14px;color:var(--doc-ink);border:1px solid var(--doc-line);border-radius:9px;background:#f8f9fc;padding:8px}
 .taskDocForm textarea{min-height:95px;resize:vertical}.taskDocForm #taskDetails{min-height:64px}.taskDocFields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .taskDocFile{padding:9px;border:1px dashed #aaa0d2;border-radius:10px;background:#f7f5ff}.taskDocFile input{padding:4px;border:0;background:transparent}.taskDocForm p,.taskDocStatus{font-size:12px;line-height:1.45;color:var(--doc-muted)}
-.taskDocMaterials{font-size:13px;border:0}.taskDocMaterials a{overflow-wrap:anywhere}#taskGenerateStatus{margin:0;padding:7px 16px;background:#f7f5ff;border-bottom:1px solid var(--doc-line)}.taskDocStatus:empty{display:none}
-.taskAdded,.taskMissing{text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:.2em;background:none;color:inherit}
-.taskAdded{text-decoration-color:#19835f}
-.taskMissing{text-decoration-color:#ad5b09}
-.taskDocMarks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0}
-.taskRequired{margin:0 0 18px;padding:13px;background:#faf8ff;border:1px solid #dcd3fa;border-radius:12px}
-.taskDocForm .taskRequired h3{margin:0 0 6px}
-.taskDocForm .taskRequired label:not(.taskSaveChoice){margin:12px 0 4px}
-.taskDocForm .taskRequired input,.taskDocForm .taskRequired textarea{background:#fff}
-.taskDocForm .taskRequired textarea{min-height:56px}
-.taskRequired small{display:block;color:var(--doc-muted);margin-bottom:5px;font-size:12px}
-.taskDocForm .taskSaveChoice{display:flex;align-items:center;gap:6px;margin:5px 0 12px;font-size:12px;font-weight:450}
-.taskDocForm .taskSaveChoice input{width:auto;margin:0;accent-color:var(--doc-action)}
-.taskRequired p{margin:8px 0 0}
+.taskDocMaterials{font-size:13px;border:0;margin-top:14px;padding-top:12px;border-top:1px solid var(--doc-line)}.taskDocMaterials a{overflow-wrap:anywhere}#taskGenerateStatus{margin:0;padding:7px 16px;background:#f7f5ff;border-bottom:1px solid var(--doc-line)}.taskDocStatus:empty{display:none}
+.taskAdded{background-color:#e0f3e8;color:inherit}
+.taskMissing{background-color:#fff0d4;color:inherit}
+.taskSheet div.taskAdded,.taskSheet div.taskMissing{margin-block:12px;padding:12px 16px;border-radius:7px;display:flow-root}
+.taskSheet mark.taskAdded,.taskSheet mark.taskMissing{padding:.12em .22em;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.taskSheet .taskAdded th{background-color:#cfe9da}
+.taskSheet .taskAdded td{background-color:inherit}
+.taskDataSheet h3{margin:0 0 7px;font-size:18px}
+#taskRequiredNotice{margin:0 0 14px}
+.taskDocMarks{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;font-size:11px;font-weight:600}
+.taskDocMarks span{padding:4px 7px;border-radius:4px}
+#taskRequiredFields{min-inline-size:0;margin:0 0 12px;padding:0;border:0;display:grid;gap:10px}
+.taskRequiredField{padding:11px;border:1px solid var(--doc-line);border-radius:8px;overflow-wrap:anywhere}
+.taskRequiredField.taskMissing{border-color:#edcf98}
+.taskDocForm .taskRequiredField label{margin:0 0 4px}
+.taskDocForm .taskRequiredField textarea,.taskDocForm .taskRequiredField select{background:#fff}
+.taskDocForm .taskRequiredField textarea{min-height:56px}
+.taskRequiredField small{display:block;color:var(--doc-muted);margin-bottom:6px;font-size:12px}
+.taskSaveChoice{margin-top:7px}
+.taskDocForm .taskSaveChoice label,.taskDocForm .taskSaveChoice select{font-size:12px}
+#taskRequiredSubmit{width:100%}
+#taskRequired p{margin:8px 0 0}
 .taskForget{background:transparent;border:0;padding:6px 0 0;color:var(--doc-action);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
-.taskPdfDownload{white-space:nowrap;margin-inline-start:5px;font-weight:650;font-size:.9em}
+.taskAttachmentBox{margin-block:12px;padding:12px 14px;border:1px solid var(--line);border-radius:8px}
+.taskAttachmentBox h2{margin:0 0 6px;font-size:14px}
+.taskAttachmentBox p{margin:0;font-size:13px}
+.taskAttachmentList{list-style:none;padding:0;margin:0}
+.taskAttachmentList li{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;padding-block:4px;overflow-wrap:anywhere}
+.taskAttachmentType{display:inline-block;padding:2px 6px;border:1px solid currentColor;border-radius:4px;font-size:11px;font-weight:650;white-space:nowrap}
+.taskAttachmentAction{white-space:nowrap;font-weight:650;font-size:.9em}
 #taskExistingDoc:not([hidden]){display:inline-block;margin:8px 0}
-@media(max-width:720px){#taskDoc{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}#taskDoc .taskDocHead{flex-wrap:wrap;padding:9px 10px}.taskDocIdentity{flex-basis:60%}#taskDoc .taskDocBody{display:flex;flex-direction:column;overflow:auto}.taskDocForm{order:-1;overflow:visible;border-left:0;border-bottom:1px solid var(--doc-line);padding:13px}.taskPaperArea{overflow:visible;padding:14px;min-height:420px}.taskSheet{min-height:400px}.taskDocForm textarea{min-height:72px}}
+@media(max-width:720px){
+  #taskDoc{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+  #taskDoc .taskDocHead{flex-wrap:wrap;padding:9px 10px}
+  .taskDocIdentity{flex-basis:60%}
+  #taskDoc .taskDocBody{display:flex;flex-direction:column;overflow:auto;padding:12px;gap:12px}
+  .taskDocForm{display:contents}
+  .taskDataSheet{order:-1}
+  .taskDocSettings{order:1;margin:0}
+  .taskPaperArea{overflow:visible;padding:0}
+  .taskSheet{min-height:380px}
+  .taskDocForm textarea{min-height:72px}
+}

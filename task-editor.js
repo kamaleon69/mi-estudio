@@ -57,17 +57,21 @@
     const materialList=el('.taskDocMaterials');
     const setMaterials=materials=>{
       materialList.hidden=!materials.length;
-      materialList.open=materials.some(material=>material.download);
+      materialList.open=materials.some(material=>material.type);
       const links=materialList.querySelector('ul');links.replaceChildren();
       for(const material of materials){
         const link=document.createElement('a'),item=document.createElement('li');
         link.href=material.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=material.label;
+        if(material.type){
+          const type=document.createElement('span');type.className='taskAttachmentType';type.textContent=material.type;
+          item.append(type,' ');
+        }
         item.append(link);
         if(material.download){
           const download=document.createElement('a');
           download.href=material.download;download.target='_blank';download.rel='noopener noreferrer';
-          download.download=material.label;download.textContent='Descargar PDF';download.className='taskPdfDownload';
-          download.setAttribute('aria-label','Descargar PDF: '+material.label);item.append(' ',download);
+          download.download=material.label;download.textContent=material.type==='PDF'?'Descargar PDF':'Descargar';download.className='taskAttachmentAction';
+          download.setAttribute('aria-label',download.textContent+': '+material.label);item.append(' ',download);
         }
         links.append(item);
       }
@@ -76,6 +80,22 @@
     const sheet=el('.taskSheet'), saved=el('.taskDocSaved');
     sheet.innerHTML=stored?.text===plain?cleanHtml(stored.html):plain?fromText(plain):'';
     const snapshot=()=>({text:sheet.innerText.replace(/\u00a0/g,' ').trimEnd(),html:cleanHtml(sheet.innerHTML)});
+    const exportHtml=html=>{
+      const wrapper=document.createElement('template');wrapper.innerHTML=html;
+      const highlights=['div.taskAdded','div.taskMissing','mark.taskAdded','mark.taskMissing'];
+      for(const selector of highlights){
+        const source=sheet.querySelector(selector);
+        if(!source)continue;
+        const styles=window.getComputedStyle(source);
+        for(const target of wrapper.content.querySelectorAll(selector)){
+          for(const property of ['background-color','border-radius','padding','margin-block','box-decoration-break']){
+            const value=styles.getPropertyValue(property);
+            if(value)target.style.setProperty(property,value);
+          }
+        }
+      }
+      return wrapper.innerHTML;
+    };
     const save=()=>{
       const draft=snapshot();
       saved.textContent=onSave(draft)===false?'No se pudo guardar en el dispositivo. Copia o descarga tu borrador.':'Guardado en este dispositivo';
@@ -103,7 +123,7 @@
       const draft=snapshot();
       try{
         if(navigator.clipboard.write&&typeof ClipboardItem==='function'){
-          await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([draft.text],{type:'text/plain'}),'text/html':new Blob([draft.html],{type:'text/html'})})]);
+          await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([draft.text],{type:'text/plain'}),'text/html':new Blob([exportHtml(draft.html)],{type:'text/html'})})]);
         }else await navigator.clipboard.writeText(draft.text);
         saved.textContent='Documento copiado';
       }catch{
@@ -112,7 +132,8 @@
       }
     };
     el('.taskDocDownload').onclick=()=>{
-      const url=URL.createObjectURL(new Blob(['<!doctype html><meta charset="utf-8"><title>',escape(title),'</title>',snapshot().html],{type:'text/html;charset=utf-8'}));
+      const lang=el('#taskLanguage').value==='ca'?'ca':'es';
+      const url=URL.createObjectURL(new Blob(['<!doctype html><html lang="',lang,'"><meta charset="utf-8"><title>',escape(title),'</title>',exportHtml(snapshot().html),'</html>'],{type:'text/html;charset=utf-8'}));
       const anchor=document.createElement('a');
       anchor.href=url;anchor.download=(title.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,90)||'borrador')+'.html';
       anchor.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
@@ -126,7 +147,9 @@
       const node=document.createElement('mark');
       node.className=kind;node.textContent=value;return node;
     };
+    let lastResult=null;
     const updateSlots=(answers,pending)=>{
+      lastResult=null;
       for(const node of sheet.querySelectorAll('mark.taskMissing'))node.replaceWith(...node.childNodes);
       // Join adjacent text nodes so a previously highlighted placeholder still counts once.
       sheet.normalize();
@@ -137,9 +160,13 @@
         for(const match of node.data.matchAll(slots())){
           const value=answers.get(++index);
           if(!value&&!pending(index))continue;
-          content.append(node.data.slice(start,match.index),mark(value?'taskAdded':'taskMissing',value||match[0]));
+          const highlight=mark(value?'taskAdded':'taskMissing',value||match[0]);
+          content.append(node.data.slice(start,match.index),highlight);
           start=match.index+match[0].length;
-          if(value)filled++;
+          if(value){
+            lastResult??=highlight;
+            filled++;
+          }
         }
         if(start){content.append(node.data.slice(start));node.replaceWith(content);}
       }
@@ -156,8 +183,9 @@
       append(text){
         const block=document.createElement('div');
         block.className='taskAdded';block.innerHTML=cleanHtml(formatResult(text,markdown));
-        sheet.append(block);save();
+        sheet.append(block);lastResult=block;save();
       },
+      showResult(){lastResult?.scrollIntoView({block:'start'});},
       importText(text){sheet.innerHTML=fromText(text);save();},
       restore(html){sheet.innerHTML=cleanHtml(html);save();}
     };
