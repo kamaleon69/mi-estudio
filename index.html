@@ -224,7 +224,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       <div style="margin-top:14px"><button class="btn" id="elecAsk" type="button" style="font-size:16px;padding:12px 20px">📸 Preguntar a la IA por la pantalla de Electude</button></div>
       <p class="meta small" id="elecCaptureHelp" style="margin-top:8px">Abre el enunciado en Electude y pulsa el botón: la IA te dirá la opción correcta y por qué.</p>
       <div class="msg info" id="elecMobileNotice" hidden style="text-align:left;margin-top:12px" role="note"><b>El ayudante integrado de Electude no funciona en móvil.</b> El panel lateral, las marcas sobre el dibujo, el automático y Autocompletar requieren la extensión en un ordenador. En este móvil puedes abrir Electude y consultar una captura con el chat de Mi Estudio.</div>
-      <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.3.2):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Ajusta el mínimo y el máximo: por defecto espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
+      <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.3.3):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Ajusta el mínimo y el máximo: por defecto espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
     </div>
   </section>
 
@@ -457,18 +457,26 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
   </div>
   <p class="taskDocStatus" id="taskGenerateStatus" role="status"></p>
   <div class="taskDocBody">
-    <div class="taskPaperArea"><div class="taskSheet" role="textbox" aria-multiline="true" aria-label="Borrador editable" contenteditable="true" data-placeholder="Empieza a escribir o genera un borrador…"></div></div>
+    <div class="taskPaperArea"><div class="taskSheet" role="textbox" aria-multiline="true" aria-label="Documento editable" contenteditable="true" data-placeholder="Escribe aquí o pulsa Autocompletar"></div></div>
     <section class="taskDocForm" aria-labelledby="taskInputsTitle">
-      <h3 id="taskInputsTitle">Preparar el borrador</h3>
+      <form class="taskRequired" id="taskRequired" aria-labelledby="taskRequiredTitle" hidden>
+        <h3 id="taskRequiredTitle">Datos obligatorios</h3>
+        <div id="taskRequiredFields"></div>
+        <button class="taskDocButton primary" id="taskRequiredSubmit" type="submit">Completar con estos datos</button>
+        <p>Por defecto, cada dato se usa solo en esta tarea. Si marcas guardar, queda en este navegador para próximas tareas.</p>
+        <button class="taskForget" id="taskForget" type="button" hidden>Borrar datos guardados</button>
+      </form>
+      <h3 id="taskInputsTitle">Autocompletar actividad</h3>
+      <details class="taskDocMaterials" hidden><summary>Materiales de la tarea</summary><ul class="mods"></ul></details>
+      <p class="taskDocMarks"><span class="taskAdded">Añadido por la IA</span><span class="taskMissing">Dato pendiente</span></p>
       <div class="taskDocFields"><div><label for="taskFormat">Formato</label><select id="taskFormat"><option value="auto">Según la tarea</option><option value="answer">Respuesta escrita</option><option value="questions">Preguntas y respuestas</option><option value="report">Informe</option><option value="slides">Guion de presentación</option><option value="table">Tabla</option><option value="outline">Esquema de trabajo</option></select></div>
       <div><label for="taskLanguage">Idioma</label><select id="taskLanguage"><option value="es">Castellano</option><option value="ca">Català</option></select></div></div>
       <label for="taskStatement">Enunciado</label><textarea id="taskStatement" placeholder="Pega las indicaciones de la tarea"></textarea>
       <label for="taskDetails">Datos y requisitos <small>(opcional)</small></label><textarea id="taskDetails" placeholder="Incluye tus resultados, la extensión y los criterios que debes seguir"></textarea>
-      <details class="taskDocMaterials" hidden><summary>Materiales de la tarea</summary><ul class="mods"></ul></details>
       <a class="taskDocButton" id="taskExistingDoc" target="_blank" rel="noopener" hidden>Abrir el documento de la tarea ↗</a>
       <label for="taskImage">Documento o captura <small>(opcional)</small></label>
       <div class="taskDocFile"><input id="taskImage" type="file" accept="image/*,.pdf,.docx,.txt,.md,.csv"><p id="taskImageStatus" role="status"></p><button class="taskDocButton" id="taskTemplate" type="button" hidden>Usar texto como plantilla</button></div>
-      <p>Al generar se enviarán el enunciado, el borrador y los materiales seleccionados a <strong id="taskProvider"></strong>.</p>
+      <p>Autocompletar envía el enunciado, el documento, los datos confirmados y el archivo que hayas cargado a <strong id="taskProvider"></strong>.</p>
     </section>
   </div>
 </dialog>
@@ -652,6 +660,7 @@ async function moodle(fn, params = {}){
 }
 function tokUrl(u){
   if(!u || !cfg.moodleToken || !u.startsWith(mBase())) return u;
+  try{if(new URL(u).origin!==new URL(mBase()).origin)return u;}catch{return u;}
   if(u.includes('/pluginfile.php') && !u.includes('/webservice/pluginfile.php')) u = u.replace('/pluginfile.php', '/webservice/pluginfile.php');
   if(u.includes('/webservice/pluginfile.php') && !/[?&]token=/.test(u)) u += (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(cfg.moodleToken);
   return u;
@@ -765,6 +774,62 @@ function gMaterialLinks(mats){
     if(m.form) return `<li>📋 <a href="${esc(m.form.formUrl)}" target="_blank" rel="noopener">${esc(m.form.title)}</a></li>`;
     return '';
   }).join('');
+}
+function taskMaterial(href,label,mime){
+  let url;
+  try{url=new URL(href);}catch{return null;}
+  if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return null;
+  let path=url.pathname;
+  try{path=decodeURIComponent(path);}catch{}
+  const name=String(label||path.split('/').pop()||'Material').trim().slice(0,250);
+  const material={href:url.href,label:name};
+  if(!/\.pdf(?:\s|$)/i.test(name)&&!/\.pdf$/i.test(path)&&mime!=='application/pdf')return material;
+  material.mime='application/pdf';
+  const driveId=url.origin==='https://drive.google.com'&&(url.pathname.match(/^\/file\/d\/([\w-]+)(?:\/|$)/)?.[1]||url.searchParams.get('id'));
+  if(driveId&&/^[\w-]+$/.test(driveId)){
+    const download=new URL('https://drive.google.com/uc');
+    download.searchParams.set('export','download');download.searchParams.set('id',driveId);
+    for(const key of ['authuser','resourcekey'])if(url.searchParams.has(key))download.searchParams.set(key,url.searchParams.get(key));
+    material.download=download.href;
+  }else{
+    if(/\/pluginfile\.php\//.test(url.pathname))url.searchParams.set('forcedownload','1');
+    material.download=url.href;
+  }
+  return material;
+}
+function pdfMaterials(items){
+  if(!Array.isArray(items))return [];
+  const pdfs=new Map();
+  for(const item of items.slice(0,60)){
+    const pdf=taskMaterial(item?.href,item?.label,item?.mime);
+    if(pdf?.download)pdfs.set(pdf.download,pdf);
+  }
+  return [...pdfs.values()];
+}
+function pdfMaterialList(items){
+  return items.length?`<h2>PDF adjuntos</h2><ul class="mods">${items.map(pdf=>`<li><a href="${esc(pdf.href)}" target="_blank" rel="noopener noreferrer">${esc(pdf.label)}</a> <a class="taskPdfDownload" href="${esc(pdf.download)}" aria-label="Descargar PDF: ${esc(pdf.label)}" download="${esc(pdf.label)}" target="_blank" rel="noopener noreferrer">Descargar PDF</a></li>`).join('')}</ul>`:'';
+}
+function taskEditorMaterials(task){
+  const pdfs=task.pdfs||[];
+  const known=new Set(pdfs.map(pdf=>pdf.href));
+  const links=$$('#dlgBody .mods a[href]:not(.taskPdfDownload)').map(link=>taskMaterial(link.href,link.textContent)).filter(link=>link&&!known.has(link.href));
+  return [...pdfs,...links];
+}
+function requestTaskMaterials(task){
+  return new Promise((resolve,reject)=>{
+    const request=crypto.randomUUID();
+    const finish=(error,value)=>{
+      clearTimeout(timer);window.removeEventListener('message',onMessage);
+      if(error)reject(new Error(error));else resolve(value);
+    };
+    const onMessage=event=>{
+      if(event.source!==window||event.origin!==location.origin||event.data?.type!=='MS_EXT_TASK_MATERIALS_RESULT'||event.data.request!==request)return;
+      finish(event.data.error,event.data);
+    };
+    const timer=setTimeout(()=>finish('No se pudieron cargar los PDF de la plataforma.'),16000);
+    window.addEventListener('message',onMessage);
+    window.postMessage({type:'MS_EXT_TASK_MATERIALS',request,source:task.src,url:task.url},location.origin);
+  });
 }
 
 /* ---------- sincronizar ---------- */
@@ -1012,6 +1077,27 @@ async function openTask(t, showDocument=false){
   if(sequence!==taskOpenSequence||!$('#dlg').open)return;
   const launch=mountTaskAutofill(t);
   if(showDocument)launch();
+  if(t.url&&extVersion&&extPermissions!==false&&!vLess(extVersion,'2.3.3')&&['classroom','moodle'].includes(t.src)&&!(t.src==='moodle'&&cfg.moodleToken&&t.instance)){
+    const materials=$('#taskPdfAttachments');
+    if(materials){
+      if(!t.pdfs?.length)materials.textContent='Buscando PDF adjuntos…';
+      requestTaskMaterials(t).then(result=>{
+        if(sequence!==taskOpenSequence||!$('#dlg').open)return;
+        const pdfs=new Map([...(t.pdfs||[]),...pdfMaterials(result.attachments)].map(pdf=>[pdf.download,pdf]));
+        t.pdfs=[...pdfs.values()];
+        materials.innerHTML=pdfMaterialList(t.pdfs);
+        const description=typeof result.description==='string'?result.description.slice(0,16000).trim():'';
+        if(description&&!t.desc&&!$('#dlgBody .intro')){
+          t.desc=description;
+          const intro=document.createElement('div');intro.className='intro';intro.textContent=description;
+          materials.before(intro);
+        }
+        $('#taskDoc').taskMaterialsUpdate?.(t);
+      }).catch(error=>{
+        if(sequence===taskOpenSequence&&$('#dlg').open&&!t.pdfs?.length)materials.textContent=error.message;
+      });
+    }
+  }
   const st = statusOf(t), bar = document.createElement('div');
   bar.className = 'row'; bar.style.cssText = 'margin-top:14px;padding-top:12px;border-top:1px solid var(--line)';
   bar.innerHTML = (t.manual ? '' : (t.overridden ? '<button class="btn" type="button" data-a="unmark">↩ Quitar «entregada»</button>' : (['pending', 'missing'].includes(st) ? '<button class="btn" type="button" data-a="mark">✓ Marcar como entregada</button>' : ''))) + '<button class="btn" type="button" data-a="del" style="color:var(--danger)">🗑 Eliminar tarea</button>';
@@ -1036,7 +1122,7 @@ function openTaskDocument(task, editor){
   const rawSource=task.url||(task.src==='electude'?cfg.electudeUrl:'');
   let source='';
   try{const parsed=new URL(rawSource);if(/^https?:$/.test(parsed.protocol))source=parsed.href;}catch{}
-  const materials=$$('#dlgBody .mods a[href]').filter(link=>/^https?:$/.test(link.protocol)).map(link=>({href:link.href,label:link.textContent}));
+  const materials=taskEditorMaterials(task);
   const existing=$('#taskExistingDoc');
   const docsUrl=[task.classroomDocument,...materials.map(link=>link.href)].find(url=>/^https:\/\/docs\.google\.com\/document\/d\/[\w-]+(?:\/|$)/.test(url||''));
   existing.hidden=!docsUrl;
@@ -1057,6 +1143,7 @@ function openTaskDocument(task, editor){
   });
   const language=$('#taskLanguage'),statement=$('#taskStatement'),format=$('#taskFormat'),details=$('#taskDetails'),
     button=$('#taskGenerate'),cancel=$('#taskCancel'),status=$('#taskGenerateStatus'),undo=$('#taskUndo'),file=$('#taskImage'),fileStatus=$('#taskImageStatus'),apply=$('#taskApply'),template=$('#taskTemplate');
+  const required=$('#taskRequired'),requiredList=$('#taskRequiredFields'),requiredSubmit=$('#taskRequiredSubmit'),forget=$('#taskForget');
   const previous=store.get('taskDetails_'+localKey,{});
   language.value=store.get('taskLanguage','es')==='ca'?'ca':'es';
   statement.value=store.get('statement_'+localKey,store.get('statement_'+task.id,initial));
@@ -1065,9 +1152,52 @@ function openTaskDocument(task, editor){
   let images=[],attachment=null,attachmentError=false,loading=false,fileSequence=0,activeJob=null,lastAddition=null;
   const generationAllowed=['pending','missing'].includes(statusOf(task));
   const inline=editor?.id==='mText'&&!editor.disabled&&!editor.readOnly;
+  const confirmed=new Map();
+  let requiredInputs=[];
   let writing=false;
+  const profile=()=>store.get('taskAutofillProfile',{});
+  const resetRequired=()=>{
+    requiredInputs=[];confirmed.clear();required.hidden=true;requiredList.replaceChildren();
+  };
+  const askForData=fields=>{
+    const saved=profile();
+    requiredList.replaceChildren();
+    requiredInputs=fields.map((field,i)=>{
+      const box=document.createElement('div'),label=document.createElement('label'),input=document.createElement('textarea');
+      const choice=document.createElement('label'),remember=document.createElement('input');
+      input.id='task-data-'+i;input.required=true;input.maxLength=1200;input.rows=2;
+      input.value=confirmed.get(field.key)?.value??(typeof saved[field.key]==='string'&&Object.hasOwn(saved,field.key)?saved[field.key]:'');
+      label.htmlFor=input.id;label.textContent=field.label;label.className='taskMissing';box.append(label);
+      if(field.help){
+        const help=document.createElement('small');help.id=input.id+'-help';help.textContent=field.help;
+        input.setAttribute('aria-describedby',help.id);box.append(help);
+      }
+      remember.type='checkbox';choice.className='taskSaveChoice';choice.append(remember,'Guardar para próximas tareas');
+      box.append(input,choice);requiredList.append(box);
+      return {field,input,remember};
+    });
+    forget.hidden=!Object.keys(saved).length;
+    required.hidden=false;
+    requiredInputs[0].input.focus();
+  };
+  resetRequired();
+  forget.onclick=()=>{
+    const saved=profile();
+    if(store.set('taskAutofillProfile',{})===false){status.textContent='No se pudieron borrar los datos guardados.';return;}
+    for(const {field,input,remember} of requiredInputs){
+      if(!confirmed.has(field.key)&&input.value===saved[field.key])input.value='';
+      remember.checked=false;
+    }
+    forget.hidden=true;
+    status.textContent='Datos guardados borrados de este navegador.';
+  };
+  required.onsubmit=event=>{
+    event.preventDefault();
+    return button.onclick();
+  };
   const refresh=()=>{
-    button.disabled=loading||!!activeJob||!generationAllowed;
+    button.disabled=loading||!!activeJob||writing||!generationAllowed;
+    requiredSubmit.disabled=button.disabled;
     apply.disabled=!!activeJob||writing;
     template.hidden=!attachment?.text;
     template.disabled=!!activeJob;
@@ -1078,7 +1208,7 @@ function openTaskDocument(task, editor){
     activeJob=null;cancel.hidden=true;refresh();status.textContent=notice;
   };
   cancel.hidden=true;undo.hidden=true;file.value='';fileStatus.textContent='PDF, Word, texto o imagen.';
-  status.textContent=generationAllowed?(docsUrl?'La tarea incluye un Google Docs. Abre ese documento y copia ahí tu borrador.':''):'La tarea está entregada. Puedes editar y copiar el borrador local.';
+  status.textContent=generationAllowed?'':'La tarea está entregada. Puedes abrir y copiar tu documento.';
   apply.hidden=!generationAllowed||(!inline&&!task.classroomTarget);
   apply.textContent=inline?'Ver texto en línea':'Poner en Classroom';
   apply.onclick=async()=>{
@@ -1092,7 +1222,7 @@ function openTaskDocument(task, editor){
     writing=true;refresh();
     try{
       await applyClassroomWriting(task.classroomTarget,text);
-      if(dialog.open)status.textContent='Texto insertado en la respuesta de Classroom. Revísalo allí antes de entregar.';
+      if(dialog.open)status.textContent='Respuesta escrita en Classroom. Puedes entregarla allí.';
     }catch(error){if(dialog.open)status.textContent=error.message;}
     finally{writing=false;if(dialog.open)refresh();}
   };
@@ -1102,14 +1232,15 @@ function openTaskDocument(task, editor){
     paper.importText(attachment.text);
     status.textContent='Plantilla cargada. Pulsa Autocompletar para rellenar sus huecos.';
   };
-  language.onchange=()=>{store.set('taskLanguage',language.value);if(activeJob)cancelCurrent('Idioma cambiado. Vuelve a generar.');};
-  statement.oninput=()=>{store.set('statement_'+localKey,statement.value);if(activeJob)cancelCurrent('Enunciado cambiado. Vuelve a generar.');};
+  language.onchange=()=>{store.set('taskLanguage',language.value);resetRequired();if(activeJob)cancelCurrent('Idioma cambiado. Vuelve a generar.');};
+  statement.oninput=()=>{store.set('statement_'+localKey,statement.value);resetRequired();if(activeJob)cancelCurrent('Enunciado cambiado. Vuelve a generar.');};
   format.onchange=details.oninput=()=>{
     store.set('taskDetails_'+localKey,{format:format.value,details:details.value});
+    resetRequired();
     if(activeJob)cancelCurrent('Los requisitos han cambiado. Vuelve a generar.');
   };
   if(paper.sheet.taskEditListener)paper.sheet.removeEventListener('input',paper.sheet.taskEditListener);
-  paper.sheet.taskEditListener=()=>{if(activeJob)cancelCurrent('Has editado el documento. Se ha cancelado la generación.');};
+  paper.sheet.taskEditListener=()=>{resetRequired();if(activeJob)cancelCurrent('Has editado el documento. Se ha cancelado la generación.');};
   paper.sheet.addEventListener('input',paper.sheet.taskEditListener);
   cancel.onclick=()=>cancelCurrent('Generación cancelada.');
   undo.onclick=()=>{
@@ -1119,6 +1250,7 @@ function openTaskDocument(task, editor){
   };
   file.onchange=async()=>{
     cancelCurrent('');
+    resetRequired();
     const sequence=++fileSequence,selected=file.files?.[0];
     images=[];attachment=null;attachmentError=false;loading=!!selected;refresh();
     if(!selected){fileStatus.textContent='PDF, Word, texto o imagen.';return;}
@@ -1133,40 +1265,91 @@ function openTaskDocument(task, editor){
     finally{if(sequence===fileSequence&&dialog.open){loading=false;refresh();}}
   };
   button.onclick=async()=>{
-    if(loading||activeJob||!generationAllowed)return;
+    if(loading||activeJob||writing||!generationAllowed)return;
     if(ai.busy){status.textContent='Espera a que termine el chat.';return;}
     if(attachmentError){status.textContent='Sustituye el archivo que no se pudo leer.';return;}
     const snapshot=paper.snapshot(),localBefore=store.get(draftKey),controller=new AbortController(),job={controller};
     if(!statement.value.trim()&&!snapshot.text.trim()&&!images.length&&!attachment){status.textContent='Añade el enunciado o un archivo de la tarea.';statement.focus();return;}
     const slots=paper.slotCount?.()||0;
     if(slots&&(snapshot.text.length>26000||slots>60)){status.textContent='El documento tiene demasiados datos o huecos. Completa por secciones de hasta 60 huecos.';return;}
+    let profileSaveFailed=false;
+    if(requiredInputs.length){
+      const missing=requiredInputs.find(({input})=>!input.value.trim());
+      if(missing){status.textContent='Rellena todos los datos obligatorios para continuar.';missing.input.focus();return;}
+      const saved={...profile()};
+      let saveProfile=false;
+      for(const {field,input,remember} of requiredInputs){
+        const value=input.value.trim();
+        confirmed.set(field.key,{label:field.label,value});
+        if(remember.checked){Object.defineProperty(saved,field.key,{value,enumerable:true,configurable:true});saveProfile=true;}
+      }
+      profileSaveFailed=saveProfile&&store.set('taskAutofillProfile',saved)===false;
+    }
     taskAutofillJob=activeJob=job;
     refresh();cancel.hidden=false;status.textContent='Redactando en '+MiEstudioTaskAI.languageName(language.value)+'…';
     try{
-      const result=await new MiEstudioTaskAI.Composer().generate({config:{...cfg},language:language.value,format:format.value,details:details.value,task,statement:statement.value,draft:snapshot.text,images,attachment,slots,signal:controller.signal});
+      const raw=await new MiEstudioTaskAI.Composer().generate({config:{...cfg},language:language.value,format:format.value,details:details.value,task,statement:statement.value,draft:snapshot.text,images,attachment,slots,collectRequired:true,userData:[...confirmed.values()],signal:controller.signal});
       if(taskAutofillJob!==job||!dialog.open||paper.snapshot().html!==snapshot.html)return;
       if(store.get(draftKey)!==localBefore){status.textContent='Hay una edición más reciente. Reabre el documento para continuar desde ella.';return;}
-      const filled=slots?paper.fillSlots(result):0;
-      if(slots&&!filled){status.textContent='La IA no encontró datos suficientes para completar los huecos. Añade el enunciado o los datos que faltan.';return;}
-      if(!slots)paper.append(result);
+      const result=MiEstudioTaskAI.completionResult(raw);
+      if(result.fields){
+        paper.markMissing?.(result.fields.map(field=>field.index).filter(index=>index!==null));
+        askForData(result.fields);
+        status.textContent='Rellena los datos obligatorios del recuadro para completar la actividad.';
+        return;
+      }
+      if(!result.text||(!slots&&/\[(?:PENDIENTE|POR REVISAR)\]/i.test(result.text)))throw new Error('La IA dejó datos sin completar. Añade el material o los datos que falten y vuelve a intentarlo.');
+      requiredInputs=[];required.hidden=true;requiredList.replaceChildren();
+      const filled=slots?paper.fillSlots(result.text):0;
+      if(!slots)paper.append(result.text);
       lastAddition={before:snapshot.html,after:paper.snapshot().html};undo.hidden=false;
-      status.textContent=slots?`${filled} de ${slots} huecos completados en este documento. Revisa las respuestas.`:'Texto añadido al documento. Revísalo antes de entregar.';
+      status.textContent=slots?`${filled} de ${slots} huecos completados.`:'Actividad completada en el documento.';
+      if(task.classroomTarget&&(!slots||filled===slots)){
+        cancel.hidden=true;
+        status.textContent='Escribiendo la respuesta en Classroom…';
+        try{
+          await applyClassroomWriting(task.classroomTarget,paper.snapshot().text);
+          if(taskAutofillJob===job&&dialog.open)status.textContent='Actividad completada en el documento y en el campo de respuesta de Classroom.';
+        }catch(error){
+          if(taskAutofillJob===job&&dialog.open)status.textContent='Documento completado. '+error.message;
+        }
+      }
       if(matchMedia('(max-width:720px)').matches)paper.sheet.scrollIntoView({block:'start'});
     }catch(error){if(taskAutofillJob===job)status.textContent=error.message||'No se pudo generar el borrador.';}
     finally{
       if(taskAutofillJob===job)taskAutofillJob=null;
-      if(activeJob===job){activeJob=null;cancel.hidden=true;refresh();}
+      if(activeJob===job){
+        if(profileSaveFailed)status.textContent+=' Los datos solo se usarán en esta tarea porque el navegador no pudo guardarlos.';
+        activeJob=null;cancel.hidden=true;refresh();
+      }
     }
   };
-  dialog.addEventListener('close',()=>{++fileSequence;if(taskAutofillJob===activeJob)cancelTaskAutofill();},{once:true});
+  const updateMaterials=updated=>{
+    if(updated!==task||!dialog.open)return;
+    paper.setMaterials?.(taskEditorMaterials(task));
+    if(!statement.value.trim()&&!activeJob&&task.desc)statement.value=task.desc;
+  };
+  dialog.taskMaterialsUpdate=updateMaterials;
+  dialog.addEventListener('close',()=>{
+    ++fileSequence;confirmed.clear();
+    if(dialog.taskMaterialsUpdate===updateMaterials){resetRequired();dialog.taskMaterialsUpdate=null;}
+    if(taskAutofillJob===activeJob)cancelTaskAutofill();
+  },{once:true});
   refresh();dialog.showModal();
 }
 async function openTaskInner(t,sequence){
   openDlg(t); const body = $('#dlgBody');
   if(t.src === 'classroom'){
     const mats = t.materials || [];
+    const attachmentLinks=mats.map(m=>{
+      const file=m.driveFile?.driveFile;
+      return file?{href:file.alternateLink,label:file.title,mime:file.mimeType}:m.link?{href:m.link.url,label:m.link.title}:null;
+    });
+    t.pdfs=pdfMaterials([...(t.attachments||[]),...attachmentLinks]);
+    const other=mats.filter((_,index)=>!pdfMaterials([attachmentLinks[index]]).length);
     body.innerHTML = `${t.late ? '<div class="msg err">⚠ Tarea vencida sin entregar</div>' : ''}${t.desc ? `<div class="intro">${linkify(t.desc)}</div>` : (t.via === 'marcador' || !t.desc ? '<p class="meta">El enunciado y los materiales están en Classroom.</p>' : '')}
-      ${mats.length ? `<h2>Materiales</h2><ul class="mods">${gMaterialLinks(mats)}</ul>` : ''}
+      ${other.length ? `<h2>Materiales</h2><ul class="mods">${gMaterialLinks(other)}</ul>` : ''}
+      <div id="taskPdfAttachments" class="small" role="status">${pdfMaterialList(t.pdfs)}</div>
       ${t.points ? `<p class="meta">Puntos: ${esc(t.points)}</p>` : ''}
       ${draftBox(t, 'Escribe aquí tu respuesta (luego la copias en Classroom)')}
       <div class="msg info small" style="margin-top:12px">Google no deja entregar tareas de Classroom desde apps externas. Copia tu texto, adjunta lo que necesites y pulsa «Entregar» en Classroom.</div>
@@ -1184,17 +1367,20 @@ async function openTaskInner(t,sequence){
   // Moodle
   const openBtn = `<a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">Abrir en Moodle ↗</a>`;
   if(t.kind !== 'assign' || !cfg.moodleToken){
+    t.pdfs=pdfMaterials(t.attachments);
     const kindName = {assign: 'Tarea', quiz: 'Cuestionario', forum: 'Foro', lesson: 'Lección', workshop: 'Taller', h5pactivity: 'Actividad H5P'}[t.kind] || t.kind;
     body.innerHTML = `${t.late ? '<div class="msg err">⚠ Vencida</div>' : ''}<p>Tipo: <b>${esc(kindName)}</b>${t.action ? ' · ' + esc(t.action) : ''}</p>
-      <p class="meta">${cfg.moodleToken ? 'Este tipo de actividad se hace en la propia web de Moodle.' : 'El enunciado y la entrega están en Moodle. Aquí puedes preparar tu respuesta y pedir ayuda a la IA (pega el enunciado en el chat o envía una 📷).'}</p>${draftBox(t, 'Notas')}<div class="row" style="margin-top:12px">${openBtn}</div>`;
+      ${t.desc?`<div class="intro">${linkify(t.desc)}</div>`:'<p class="meta">El enunciado y la entrega están en Moodle.</p>'}<div id="taskPdfAttachments" class="small" role="status">${pdfMaterialList(t.pdfs)}</div>${draftBox(t, 'Notas')}<div class="row" style="margin-top:12px">${openBtn}</div>`;
     wireDraft(t); return;
   }
   body.innerHTML = '<p><span class="spin"></span> Cargando tarea…</p>';
   if(!Object.keys(assignById).length) assignById = store.get('assigns', {});
   const a = assignById[t.instance] || {};
+  const attachmentLinks=(a.introattachments||[]).map(f=>({href:tokUrl(f.fileurl),label:f.filename,mime:f.mimetype}));
+  t.pdfs=pdfMaterials(attachmentLinks);
   let st;
   try{ st = await moodle('mod_assign_get_submission_status', {assignid: t.instance}); }
-  catch(e){ if(sequence===taskOpenSequence&&$('#dlg').open)body.innerHTML = `<div class="msg err">${esc(e.message)}</div>${openBtn}`; return; }
+  catch(e){ if(sequence===taskOpenSequence&&$('#dlg').open)body.innerHTML = `<div class="msg err">${esc(e.message)}</div>${pdfMaterialList(t.pdfs)}${openBtn}`; return; }
   if(sequence!==taskOpenSequence||!$('#dlg').open)return;
   const la = st.lastattempt || {};
   const sub = la.submission || la.teamsubmission || {};
@@ -1209,7 +1395,7 @@ async function openTaskInner(t,sequence){
   const fb = st.feedback && st.feedback.gradefordisplay ? `<div class="msg ok">Calificación: ${safeHtml(st.feedback.gradefordisplay)}</div>` : '';
   const localDraft = store.get('draft_' + t.id);
   const intro = (a.intro ? `<div class="intro">${safeHtml(a.intro)}</div>` : '') +
-    ((a.introattachments || []).length ? `<ul class="mods">${a.introattachments.map(f => `<li>📎 <a href="${esc(tokUrl(f.fileurl))}" target="_blank" rel="noopener">${esc(f.filename)}</a></li>`).join('')}</ul>` : '');
+    pdfMaterialList(t.pdfs)+`<ul class="mods">${attachmentLinks.map(f=>taskMaterial(f.href,f.label,f.mime)).filter(f=>f&&!f.download).map(f=>`<li><a href="${esc(f.href)}" target="_blank" rel="noopener noreferrer">${esc(f.label)}</a></li>`).join('')}</ul>`;
   const canEdit = la.canedit !== false && !la.locked;
   body.innerHTML = `${intro || '<p class="meta">Sin enunciado.</p>'}
     <h2>Tu entrega</h2><p>Estado: <b>${esc(statusTxt)}</b></p>${fb}
@@ -2100,7 +2286,19 @@ function __msSync(APP, OPTS){
           let grade = '';
           d.querySelectorAll('table.generaltable td.cell.c1, table.generaltable td').forEach(td => { const t = td.textContent.trim(); if(!grade && /^-?\d+([.,]\d+)?\s*\/\s*\d+([.,]\d+)?$/.test(t)) grade = t.replace(/,00\b/g, '').replace(/\s+/g, ' '); });
           const status = graded ? 'graded' : sub ? 'submitted' : overdue ? 'missing' : 'pending';
-          if(!(due && due < FROM)) tasks.push({id: it.cm.id, title: it.cm.name, course: it.course, due, url: it.cm.url, kind: 'assign', status, grade: graded ? grade : '', late: status === 'missing'});
+          if(!(due && due < FROM)){
+            const intro=d.querySelector('#intro,.activity-description');
+            const attachments=[];
+            for(const link of intro?.querySelectorAll('a[href]')||[]){
+              const label=(link.textContent.trim()||link.getAttribute('title')||'').slice(0,250);
+              try{
+                const url=new URL(link.getAttribute('href'),it.cm.url);
+                if(url.protocol==='https:'&&(/\.pdf$/i.test(url.pathname)||/\.pdf$/i.test(label)))attachments.push({href:url.href,label,mime:'application/pdf'});
+              }catch{}
+              if(attachments.length>=20)break;
+            }
+            tasks.push({id: it.cm.id, title: it.cm.name, course: it.course, due, url: it.cm.url, kind: 'assign', status, grade: graded ? grade : '', late: status === 'missing',attachments});
+          }
         }catch(e){} done++; prog('leyendo tareas ' + done + '/' + total + '…'); } };
         const total = todo.length;
         await Promise.all([worker(), worker(), worker(), worker()]);
@@ -2179,12 +2377,15 @@ function importData(d){
   if(d.src === 'classroom' && typeof d.account === 'string' && !cfg.classroomEmail && /@/.test(d.account) && !/@(gmail|googlemail)\.com$/i.test(d.account)){ cfg.classroomEmail = d.account.slice(0, 120); saveCfg(); }
   const previous=data[d.src];
   data[d.src] = {via: 'marcador', at: d.at || Date.now(),
-    tasks: d.tasks.slice(0, 300).filter(t => !(typeof t.due === 'number' && FROMTS && t.due < FROMTS)).map(t => ({id: d.src[0] + 's' + clean(String(t.id)), src: d.src, title: clean(t.title) || '(sin título)', desc: typeof t.desc==='string'?t.desc.slice(0,12000):'', course: clean(t.course) || '', due: typeof t.due === 'number' ? t.due : null, dueText: clean(t.dueText) || '', url: okUrl(t.url), kind: clean(t.kind) || '', action: clean(t.action) || '', status: ['pending', 'missing', 'submitted', 'graded'].includes(t.status) ? t.status : undefined, grade: typeof t.grade === 'string' ? t.grade.slice(0, 20) : '', late: !!t.late && (t.status === 'missing' || (typeof t.due === 'number' && t.due < Date.now()))})),
+    tasks: d.tasks.slice(0, 300).filter(t => !(typeof t.due === 'number' && FROMTS && t.due < FROMTS)).map(t => ({id: d.src[0] + 's' + clean(String(t.id)), src: d.src, title: clean(t.title) || '(sin título)', desc: typeof t.desc==='string'?t.desc.slice(0,12000):'', attachments:pdfMaterials(t.attachments), course: clean(t.course) || '', due: typeof t.due === 'number' ? t.due : null, dueText: clean(t.dueText) || '', url: okUrl(t.url), kind: clean(t.kind) || '', action: clean(t.action) || '', status: ['pending', 'missing', 'submitted', 'graded'].includes(t.status) ? t.status : undefined, grade: typeof t.grade === 'string' ? t.grade.slice(0, 20) : '', late: !!t.late && (t.status === 'missing' || (typeof t.due === 'number' && t.due < Date.now()))})),
     courses: (d.courses || []).slice(0, 100).map(c => ({id: clean(String(c.id)), name: clean(c.name), url: okUrl(c.url)}))};
   if(d.partial===true&&previous?.via==='marcador'){
     for(const list of ['tasks','courses']){
       const items=new Map((previous[list]||[]).map(item=>[item.id,item]));
-      for(const item of data[d.src][list])items.set(item.id,{...item,...(list==='tasks'&&!item.desc&&items.get(item.id)?.desc?{desc:items.get(item.id).desc}:{})});
+      for(const item of data[d.src][list]){
+        const old=items.get(item.id);
+        items.set(item.id,list==='tasks'?{...item,desc:item.desc||old?.desc||'',attachments:item.attachments.length?item.attachments:old?.attachments||[]}:item);
+      }
       data[d.src][list]=[...items.values()];
     }
   }
@@ -2202,8 +2403,8 @@ window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
 const isGecko = () => /Firefox\//.test(navigator.userAgent);
 const extZip = () => isGecko() ? 'mi-estudio-extension-firefox.zip' : 'mi-estudio-extension.zip';
 /* ---------- avisos de versión nueva (lee version.json de GitHub) ---------- */
-const APP_VERSION = '2026.12.04.3';
-let LATEST = {app: APP_VERSION, extension: '2.3.2'};
+const APP_VERSION = '2026.12.04.4';
+let LATEST = {app: APP_VERSION, extension: '2.3.3'};
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
 const extOutdated = () => !!extVersion && vLess(extVersion, LATEST.extension);
 async function checkVersions(){

@@ -21,5 +21,20 @@
 .taskDocForm textarea{min-height:95px;resize:vertical}.taskDocForm #taskDetails{min-height:64px}.taskDocFields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .taskDocFile{padding:9px;border:1px dashed #aaa0d2;border-radius:10px;background:#f7f5ff}.taskDocFile input{padding:4px;border:0;background:transparent}.taskDocForm p,.taskDocStatus{font-size:12px;line-height:1.45;color:var(--doc-muted)}
 .taskDocMaterials{font-size:13px;border:0}.taskDocMaterials a{overflow-wrap:anywhere}#taskGenerateStatus{margin:0;padding:7px 16px;background:#f7f5ff;border-bottom:1px solid var(--doc-line)}.taskDocStatus:empty{display:none}
+.taskAdded,.taskMissing{text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:.2em;background:none;color:inherit}
+.taskAdded{text-decoration-color:#19835f}
+.taskMissing{text-decoration-color:#ad5b09}
+.taskDocMarks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0}
+.taskRequired{margin:0 0 18px;padding:13px;background:#faf8ff;border:1px solid #dcd3fa;border-radius:12px}
+.taskDocForm .taskRequired h3{margin:0 0 6px}
+.taskDocForm .taskRequired label:not(.taskSaveChoice){margin:12px 0 4px}
+.taskDocForm .taskRequired input,.taskDocForm .taskRequired textarea{background:#fff}
+.taskDocForm .taskRequired textarea{min-height:56px}
+.taskRequired small{display:block;color:var(--doc-muted);margin-bottom:5px;font-size:12px}
+.taskDocForm .taskSaveChoice{display:flex;align-items:center;gap:6px;margin:5px 0 12px;font-size:12px;font-weight:450}
+.taskDocForm .taskSaveChoice input{width:auto;margin:0;accent-color:var(--doc-action)}
+.taskRequired p{margin:8px 0 0}
+.taskForget{background:transparent;border:0;padding:6px 0 0;color:var(--doc-action);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+.taskPdfDownload{white-space:nowrap;margin-inline-start:5px;font-weight:650;font-size:.9em}
 #taskExistingDoc:not([hidden]){display:inline-block;margin:8px 0}
 @media(max-width:720px){#taskDoc{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}#taskDoc .taskDocHead{flex-wrap:wrap;padding:9px 10px}.taskDocIdentity{flex-basis:60%}#taskDoc .taskDocBody{display:flex;flex-direction:column;overflow:auto}.taskDocForm{order:-1;overflow:visible;border-left:0;border-bottom:1px solid var(--doc-line);padding:13px}.taskPaperArea{overflow:visible;padding:14px;min-height:420px}.taskSheet{min-height:400px}.taskDocForm textarea{min-height:72px}}

@@ -1,6 +1,10 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.11.22.2** · Extensión **2.1.1**
+Web **2026.12.04.4** · Extensión **2.3.3**
+
+Extrae el ZIP completo y sube su contenido a la raíz del repositorio de la web. En Chrome o Edge, actualiza la carpeta cargada con `extension-chrome` y recarga la extensión. En Firefox o Zen, usa `mi-estudio-extension-firefox.zip` para cargarla temporalmente desde `about:debugging#/runtime/this-firefox`.
+
+En una actividad pendiente, el botón **Autocompletar** escribe en la hoja editable. Si hacen falta datos personales o de la práctica, el editor los pide antes de generar la respuesta. Puedes guardar cada valor para otra actividad o usarlo solo en la actual. Los PDF se descargan desde ambos paneles con la cuenta de la plataforma correspondiente.
 
 Si ya configuraste los avisos al móvil, conserva la URL `serviceUrl` de tu archivo `notifications-config.json` al sustituir los archivos.
 

@@ -1,5 +1,5 @@
 ((scope) => {
-  const allowed = new Set('P DIV BR H1 H2 H3 H4 STRONG B EM I U UL OL LI BLOCKQUOTE PRE CODE TABLE THEAD TBODY TR TH TD'.split(' '));
+  const allowed = new Set('P DIV BR H1 H2 H3 H4 STRONG B EM I U UL OL LI BLOCKQUOTE PRE CODE TABLE THEAD TBODY TR TH TD MARK'.split(' '));
   const escape = value => String(value ?? '').replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
   const fromText = text => String(text).split('\n').map(line => '<div>' + (escape(line)||'<br>') + '</div>').join('');
   const slots = () => /\[(?:POR COMPLETAR|COMPLETAR|RESPUESTA)\]|_{3,}/gi;
@@ -21,7 +21,10 @@
       if(node.nodeType===3){parent.append(node.textContent);return;}
       if(node.nodeType!==1||/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|SVG|MATH|TEMPLATE)$/.test(node.tagName))return;
       const target=allowed.has(node.tagName)?doc.createElement(node.tagName.toLowerCase()):parent;
-      if(target!==parent)parent.append(target);
+      if(target!==parent){
+        if(['MARK','DIV'].includes(node.tagName)&&['taskAdded','taskMissing'].includes(node.className))target.className=node.className;
+        parent.append(target);
+      }
       for(const child of node.childNodes)copy(child,target);
     }
     for(const node of source.content.childNodes)copy(node,result);
@@ -52,13 +55,24 @@
     link.textContent='Abrir en '+platform+' ↗';
     if(source)link.href=source;
     const materialList=el('.taskDocMaterials');
-    materialList.hidden=!materials.length;
-    const links=materialList.querySelector('ul');links.replaceChildren();
-    for(const material of materials){
-      const link=document.createElement('a'),item=document.createElement('li');
-      link.href=material.href;link.target='_blank';link.rel='noopener';link.textContent=material.label;
-      item.append(link);links.append(item);
-    }
+    const setMaterials=materials=>{
+      materialList.hidden=!materials.length;
+      materialList.open=materials.some(material=>material.download);
+      const links=materialList.querySelector('ul');links.replaceChildren();
+      for(const material of materials){
+        const link=document.createElement('a'),item=document.createElement('li');
+        link.href=material.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=material.label;
+        item.append(link);
+        if(material.download){
+          const download=document.createElement('a');
+          download.href=material.download;download.target='_blank';download.rel='noopener noreferrer';
+          download.download=material.label;download.textContent='Descargar PDF';download.className='taskPdfDownload';
+          download.setAttribute('aria-label','Descargar PDF: '+material.label);item.append(' ',download);
+        }
+        links.append(item);
+      }
+    };
+    setMaterials(materials);
     const sheet=el('.taskSheet'), saved=el('.taskDocSaved');
     sheet.innerHTML=stored?.text===plain?cleanHtml(stored.html):plain?fromText(plain):'';
     const snapshot=()=>({text:sheet.innerText.replace(/\u00a0/g,' ').trimEnd(),html:cleanHtml(sheet.innerHTML)});
@@ -108,21 +122,42 @@
       for(let node=walker.nextNode();node;node=walker.nextNode())nodes.push(node);
       return nodes;
     };
-    return {
-      snapshot,sheet,
-      slotCount:()=>textNodes().reduce((count,node)=>count+[...node.data.matchAll(slots())].length,0),
-      fillSlots(text){
-        const answers=slotAnswers(text);
-        let index=0, filled=0;
-        for(const node of textNodes())node.data=node.data.replace(slots(),marker=>{
+    const mark=(kind,value)=>{
+      const node=document.createElement('mark');
+      node.className=kind;node.textContent=value;return node;
+    };
+    const updateSlots=(answers,pending)=>{
+      for(const node of sheet.querySelectorAll('mark.taskMissing'))node.replaceWith(...node.childNodes);
+      // Join adjacent text nodes so a previously highlighted placeholder still counts once.
+      sheet.normalize();
+      let index=0,filled=0;
+      for(const node of textNodes()){
+        const content=document.createDocumentFragment();
+        let start=0;
+        for(const match of node.data.matchAll(slots())){
           const value=answers.get(++index);
-          if(!value)return marker;
-          filled++;return value;
-        });
-        if(filled)save();
-        return filled;
+          if(!value&&!pending(index))continue;
+          content.append(node.data.slice(start,match.index),mark(value?'taskAdded':'taskMissing',value||match[0]));
+          start=match.index+match[0].length;
+          if(value)filled++;
+        }
+        if(start){content.append(node.data.slice(start));node.replaceWith(content);}
+      }
+      save();
+      return filled;
+    };
+    return {
+      snapshot,sheet,setMaterials,
+      slotCount:()=>textNodes().reduce((count,node)=>count+[...node.data.matchAll(slots())].length,0),
+      markMissing(indices){
+        if(indices.length)updateSlots(new Map(),index=>indices.includes(index));
       },
-      append(text){sheet.insertAdjacentHTML('beforeend',cleanHtml(formatResult(text,markdown)));save();},
+      fillSlots(text){return updateSlots(slotAnswers(text),()=>true);},
+      append(text){
+        const block=document.createElement('div');
+        block.className='taskAdded';block.innerHTML=cleanHtml(formatResult(text,markdown));
+        sheet.append(block);save();
+      },
       importText(text){sheet.innerHTML=fromText(text);save();},
       restore(html){sheet.innerHTML=cleanHtml(html);save();}
     };
