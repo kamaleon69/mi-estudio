@@ -2,6 +2,17 @@
   const allowed = new Set('P DIV BR H1 H2 H3 H4 STRONG B EM I U UL OL LI BLOCKQUOTE PRE CODE TABLE THEAD TBODY TR TH TD'.split(' '));
   const escape = value => String(value ?? '').replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
   const fromText = text => String(text).split('\n').map(line => '<div>' + (escape(line)||'<br>') + '</div>').join('');
+  const slots = () => /\[(?:POR COMPLETAR|COMPLETAR|RESPUESTA)\]|_{3,}/gi;
+  const slotAnswers = text => {
+    const answers=new Map(), repeated=new Set();
+    for(const match of String(text).matchAll(/^\s*HUECO (\d+)\s*:\s*(\S[^\r\n]*)/gim)){
+      const index=Number(match[1]);
+      if(answers.has(index))repeated.add(index);
+      else if(!/^\[(?:PENDIENTE|POR REVISAR)\]$/i.test(match[2].trim()))answers.set(index,match[2].trim());
+    }
+    for(const index of repeated)answers.delete(index);
+    return answers;
+  };
 
   function cleanHtml(html, doc = document){
     const source=doc.createElement('template'), result=doc.createElement('div');
@@ -92,8 +103,30 @@
       anchor.href=url;anchor.download=(title.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,90)||'borrador')+'.html';
       anchor.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
     };
-    return {snapshot,sheet,append(text){sheet.insertAdjacentHTML('beforeend',cleanHtml(formatResult(text,markdown)));save();},restore(html){sheet.innerHTML=cleanHtml(html);save();}};
+    const textNodes=()=>{
+      const walker=document.createTreeWalker(sheet,NodeFilter.SHOW_TEXT), nodes=[];
+      for(let node=walker.nextNode();node;node=walker.nextNode())nodes.push(node);
+      return nodes;
+    };
+    return {
+      snapshot,sheet,
+      slotCount:()=>textNodes().reduce((count,node)=>count+[...node.data.matchAll(slots())].length,0),
+      fillSlots(text){
+        const answers=slotAnswers(text);
+        let index=0, filled=0;
+        for(const node of textNodes())node.data=node.data.replace(slots(),marker=>{
+          const value=answers.get(++index);
+          if(!value)return marker;
+          filled++;return value;
+        });
+        if(filled)save();
+        return filled;
+      },
+      append(text){sheet.insertAdjacentHTML('beforeend',cleanHtml(formatResult(text,markdown)));save();},
+      importText(text){sheet.innerHTML=fromText(text);save();},
+      restore(html){sheet.innerHTML=cleanHtml(html);save();}
+    };
   }
-  scope.MiEstudioTaskEditor={mount,formatResult};
+  scope.MiEstudioTaskEditor={mount,formatResult,slotAnswers,cleanHtml};
   if(typeof module!=='undefined'&&module.exports)module.exports=scope.MiEstudioTaskEditor;
 })(globalThis);

@@ -224,7 +224,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       <div style="margin-top:14px"><button class="btn" id="elecAsk" type="button" style="font-size:16px;padding:12px 20px">📸 Preguntar a la IA por la pantalla de Electude</button></div>
       <p class="meta small" id="elecCaptureHelp" style="margin-top:8px">Abre el enunciado en Electude y pulsa el botón: la IA te dirá la opción correcta y por qué.</p>
       <div class="msg info" id="elecMobileNotice" hidden style="text-align:left;margin-top:12px" role="note"><b>El ayudante integrado de Electude no funciona en móvil.</b> El panel lateral, las marcas sobre el dibujo, el automático y Autocompletar requieren la extensión en un ordenador. En este móvil puedes abrir Electude y consultar una captura con el chat de Mi Estudio.</div>
-      <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.3.0):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Ajusta el mínimo y el máximo: por defecto espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
+      <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.3.2):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Ajusta el mínimo y el máximo: por defecto espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
     </div>
   </section>
 
@@ -438,6 +438,8 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
 <dialog id="taskDoc" aria-labelledby="taskDocTitle">
   <div class="taskDocHead">
     <div class="taskDocIdentity"><span class="taskDocSource"></span><strong class="taskDocTitle" id="taskDocTitle">Documento de tarea</strong><span class="taskDocSaved" role="status"></span></div>
+    <button class="taskDocButton primary" id="taskGenerate" type="button">Autocompletar</button>
+    <button class="taskDocButton" id="taskCancel" type="button" hidden>Cancelar</button>
     <button class="taskDocButton taskDocCopy" type="button">Copiar</button>
     <button class="taskDocButton taskDocDownload" type="button">Descargar</button>
     <a class="taskDocButton taskDocLink" target="_blank" rel="noopener" hidden></a>
@@ -450,8 +452,10 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
     <button type="button" class="taskDocButton" data-format="italic" aria-label="Cursiva"><i>C</i></button>
     <button type="button" class="taskDocButton" data-format="insertUnorderedList">Viñetas</button>
     <button type="button" class="taskDocButton" data-format="insertOrderedList">Numeración</button>
+    <button type="button" class="taskDocButton" id="taskApply" hidden>Usar en la tarea</button>
     <button type="button" class="taskDocButton" id="taskUndo" hidden>Deshacer texto IA</button>
   </div>
+  <p class="taskDocStatus" id="taskGenerateStatus" role="status"></p>
   <div class="taskDocBody">
     <div class="taskPaperArea"><div class="taskSheet" role="textbox" aria-multiline="true" aria-label="Borrador editable" contenteditable="true" data-placeholder="Empieza a escribir o genera un borrador…"></div></div>
     <section class="taskDocForm" aria-labelledby="taskInputsTitle">
@@ -461,11 +465,10 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       <label for="taskStatement">Enunciado</label><textarea id="taskStatement" placeholder="Pega las indicaciones de la tarea"></textarea>
       <label for="taskDetails">Datos y requisitos <small>(opcional)</small></label><textarea id="taskDetails" placeholder="Incluye tus resultados, la extensión y los criterios que debes seguir"></textarea>
       <details class="taskDocMaterials" hidden><summary>Materiales de la tarea</summary><ul class="mods"></ul></details>
+      <a class="taskDocButton" id="taskExistingDoc" target="_blank" rel="noopener" hidden>Abrir el documento de la tarea ↗</a>
       <label for="taskImage">Documento o captura <small>(opcional)</small></label>
-      <div class="taskDocFile"><input id="taskImage" type="file" accept="image/*,.pdf,.docx,.txt,.md,.csv"><p id="taskImageStatus" role="status"></p></div>
+      <div class="taskDocFile"><input id="taskImage" type="file" accept="image/*,.pdf,.docx,.txt,.md,.csv"><p id="taskImageStatus" role="status"></p><button class="taskDocButton" id="taskTemplate" type="button" hidden>Usar texto como plantilla</button></div>
       <p>Al generar se enviarán el enunciado, el borrador y los materiales seleccionados a <strong id="taskProvider"></strong>.</p>
-      <div class="taskGenerateActions"><button class="taskDocButton primary" id="taskGenerate" type="button">Generar borrador</button><button class="taskDocButton" id="taskCancel" type="button" hidden>Cancelar</button></div>
-      <p class="taskDocStatus" id="taskGenerateStatus" role="status"></p>
     </section>
   </div>
 </dialog>
@@ -1033,11 +1036,18 @@ function openTaskDocument(task, editor){
   const rawSource=task.url||(task.src==='electude'?cfg.electudeUrl:'');
   let source='';
   try{const parsed=new URL(rawSource);if(/^https?:$/.test(parsed.protocol))source=parsed.href;}catch{}
+  const materials=$$('#dlgBody .mods a[href]').filter(link=>/^https?:$/.test(link.protocol)).map(link=>({href:link.href,label:link.textContent}));
+  const existing=$('#taskExistingDoc');
+  const docsUrl=[task.classroomDocument,...materials.map(link=>link.href)].find(url=>/^https:\/\/docs\.google\.com\/document\/d\/[\w-]+(?:\/|$)/.test(url||''));
+  existing.hidden=!docsUrl;
+  if(docsUrl)existing.href=docsUrl;else existing.removeAttribute('href');
+  const draftText=editor?.value??taskDraft(task);
+  const original=task.classroomAnswer;
+  const plain=typeof original==='string'&&original&&!draftText.startsWith(original)?original:draftText;
   const paper=MiEstudioTaskEditor.mount(dialog,{
     title:task.title,platform:SRC[task.src]||'Tarea',source,
-    materials:$$('#dlgBody .mods a[href]').filter(link=>/^https?:$/.test(link.protocol)).map(link=>({href:link.href,label:link.textContent})),
-    plain:editor?.value??taskDraft(task),
-    stored:store.get('richDraft_'+localKey),markdown:md,onSave:draft=>{
+    materials,plain,
+    stored:store.get('richDraft_'+localKey,editor?.taskSeed),markdown:md,onSave:draft=>{
       if(editor&&editor.value!==draft.text){
         editor.value=draft.text;editor.dispatchEvent(new Event('input',{bubbles:true}));
       }
@@ -1046,7 +1056,7 @@ function openTaskDocument(task, editor){
     }
   });
   const language=$('#taskLanguage'),statement=$('#taskStatement'),format=$('#taskFormat'),details=$('#taskDetails'),
-    button=$('#taskGenerate'),cancel=$('#taskCancel'),status=$('#taskGenerateStatus'),undo=$('#taskUndo'),file=$('#taskImage'),fileStatus=$('#taskImageStatus');
+    button=$('#taskGenerate'),cancel=$('#taskCancel'),status=$('#taskGenerateStatus'),undo=$('#taskUndo'),file=$('#taskImage'),fileStatus=$('#taskImageStatus'),apply=$('#taskApply'),template=$('#taskTemplate');
   const previous=store.get('taskDetails_'+localKey,{});
   language.value=store.get('taskLanguage','es')==='ca'?'ca':'es';
   statement.value=store.get('statement_'+localKey,store.get('statement_'+task.id,initial));
@@ -1054,8 +1064,13 @@ function openTaskDocument(task, editor){
   details.value=previous.details||'';
   let images=[],attachment=null,attachmentError=false,loading=false,fileSequence=0,activeJob=null,lastAddition=null;
   const generationAllowed=['pending','missing'].includes(statusOf(task));
+  const inline=editor?.id==='mText'&&!editor.disabled&&!editor.readOnly;
+  let writing=false;
   const refresh=()=>{
     button.disabled=loading||!!activeJob||!generationAllowed;
+    apply.disabled=!!activeJob||writing;
+    template.hidden=!attachment?.text;
+    template.disabled=!!activeJob;
     $('#taskProvider').textContent=Providers.NAMES[MiEstudioTaskAI.selectedProvider(cfg)];
   };
   const cancelCurrent=notice=>{
@@ -1063,7 +1078,30 @@ function openTaskDocument(task, editor){
     activeJob=null;cancel.hidden=true;refresh();status.textContent=notice;
   };
   cancel.hidden=true;undo.hidden=true;file.value='';fileStatus.textContent='PDF, Word, texto o imagen.';
-  status.textContent=generationAllowed?'':'La tarea está entregada. Puedes editar y copiar el borrador local.';
+  status.textContent=generationAllowed?(docsUrl?'La tarea incluye un Google Docs. Abre ese documento y copia ahí tu borrador.':''):'La tarea está entregada. Puedes editar y copiar el borrador local.';
+  apply.hidden=!generationAllowed||(!inline&&!task.classroomTarget);
+  apply.textContent=inline?'Ver texto en línea':'Poner en Classroom';
+  apply.onclick=async()=>{
+    if(activeJob||writing)return;
+    const text=paper.snapshot().text;
+    if(!text.trim()){status.textContent='Escribe o genera una respuesta primero.';return;}
+    if(inline){
+      editor.value=text;editor.dispatchEvent(new Event('input',{bubbles:true}));
+      dialog.close();editor.focus();return;
+    }
+    writing=true;refresh();
+    try{
+      await applyClassroomWriting(task.classroomTarget,text);
+      if(dialog.open)status.textContent='Texto insertado en la respuesta de Classroom. Revísalo allí antes de entregar.';
+    }catch(error){if(dialog.open)status.textContent=error.message;}
+    finally{writing=false;if(dialog.open)refresh();}
+  };
+  template.onclick=()=>{
+    if(activeJob||!attachment?.text)return;
+    if(paper.snapshot().text.trim()){status.textContent='La hoja ya tiene texto. Copia a mano los apartados de la plantilla que quieras añadir.';return;}
+    paper.importText(attachment.text);
+    status.textContent='Plantilla cargada. Pulsa Autocompletar para rellenar sus huecos.';
+  };
   language.onchange=()=>{store.set('taskLanguage',language.value);if(activeJob)cancelCurrent('Idioma cambiado. Vuelve a generar.');};
   statement.oninput=()=>{store.set('statement_'+localKey,statement.value);if(activeJob)cancelCurrent('Enunciado cambiado. Vuelve a generar.');};
   format.onchange=details.oninput=()=>{
@@ -1098,17 +1136,21 @@ function openTaskDocument(task, editor){
     if(loading||activeJob||!generationAllowed)return;
     if(ai.busy){status.textContent='Espera a que termine el chat.';return;}
     if(attachmentError){status.textContent='Sustituye el archivo que no se pudo leer.';return;}
-    if(!statement.value.trim()&&!images.length&&!attachment){status.textContent='Añade el enunciado o un archivo de la tarea.';statement.focus();return;}
     const snapshot=paper.snapshot(),localBefore=store.get(draftKey),controller=new AbortController(),job={controller};
+    if(!statement.value.trim()&&!snapshot.text.trim()&&!images.length&&!attachment){status.textContent='Añade el enunciado o un archivo de la tarea.';statement.focus();return;}
+    const slots=paper.slotCount?.()||0;
+    if(slots&&(snapshot.text.length>26000||slots>60)){status.textContent='El documento tiene demasiados datos o huecos. Completa por secciones de hasta 60 huecos.';return;}
     taskAutofillJob=activeJob=job;
     refresh();cancel.hidden=false;status.textContent='Redactando en '+MiEstudioTaskAI.languageName(language.value)+'…';
     try{
-      const result=await new MiEstudioTaskAI.Composer().generate({config:{...cfg},language:language.value,format:format.value,details:details.value,task,statement:statement.value,draft:snapshot.text,images,attachment,signal:controller.signal});
+      const result=await new MiEstudioTaskAI.Composer().generate({config:{...cfg},language:language.value,format:format.value,details:details.value,task,statement:statement.value,draft:snapshot.text,images,attachment,slots,signal:controller.signal});
       if(taskAutofillJob!==job||!dialog.open||paper.snapshot().html!==snapshot.html)return;
       if(store.get(draftKey)!==localBefore){status.textContent='Hay una edición más reciente. Reabre el documento para continuar desde ella.';return;}
-      paper.append(result);
+      const filled=slots?paper.fillSlots(result):0;
+      if(slots&&!filled){status.textContent='La IA no encontró datos suficientes para completar los huecos. Añade el enunciado o los datos que faltan.';return;}
+      if(!slots)paper.append(result);
       lastAddition={before:snapshot.html,after:paper.snapshot().html};undo.hidden=false;
-      status.textContent='Borrador añadido. Revísalo antes de entregar.';
+      status.textContent=slots?`${filled} de ${slots} huecos completados en este documento. Revisa las respuestas.`:'Texto añadido al documento. Revísalo antes de entregar.';
       if(matchMedia('(max-width:720px)').matches)paper.sheet.scrollIntoView({block:'start'});
     }catch(error){if(taskAutofillJob===job)status.textContent=error.message||'No se pudo generar el borrador.';}
     finally{
@@ -1185,13 +1227,17 @@ async function openTaskInner(t,sequence){
       </div>`}`;
   wireDraft(t);
   const ta = $('#mText');
-  if(ta) ta.oninput = () => { store.set('draft_' + t.id, ta.value); $('#draftSaved').textContent = 'Borrador guardado en el dispositivo'; };
+  if(ta){
+    if(localDraft===undefined&&curText)ta.taskSeed={text:ta.value,html:curText};
+    ta.oninput = () => { store.set('draft_' + t.id, ta.value); $('#draftSaved').textContent = 'Borrador guardado en el dispositivo'; };
+  }
   const out = $('#mOut');
   async function save(){
     const plugindata = {};
     if(hasText && ta){
       let item; try{ item = (await moodle('core_files_get_unused_draft_itemid')).itemid; }catch(e){ item = Math.floor(Math.random() * 1e9); }
-      plugindata.onlinetext_editor = {text: textToHtml(ta.value), format: 1, itemid: item};
+      const rich=store.get('richDraft_'+t.id,ta.taskSeed);
+      plugindata.onlinetext_editor = {text: rich?.text===ta.value?MiEstudioTaskEditor.cleanHtml(rich.html):textToHtml(ta.value), format: 1, itemid: item};
     }
     const files = $('#mFiles') ? [...$('#mFiles').files] : [];
     if(hasFile && files.length){
@@ -1220,6 +1266,7 @@ async function openTaskInner(t,sequence){
       const w = await moodle('mod_assign_submit_for_grading', {assignmentid: t.instance, acceptsubmissionstatement: 1});
       if(Array.isArray(w) && w.length) throw new Error(w.map(x => x.message || x.item).join(' · '));
       store.del('draft_' + t.id);
+      store.del('richDraft_' + t.id);
       out.innerHTML = '<div class="msg ok">✅ ¡Entregada! Actualizando la lista…</div>';
       setTimeout(() => { $('#dlg').close(); sync(false); }, 1200);
     }catch(e){ out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; busy(false); }
@@ -1853,13 +1900,31 @@ function requestClassroomDraft(){
   classroomDraftTicket=ticket;
   window.postMessage({type:'MS_EXT_CLASSROOM_DRAFT',ticket},location.origin);
 }
-function openClassroomDraft(incoming){
+function openClassroomDraft(incoming,target){
   const key=classroomWorkKey(incoming?.url);
   if(!key){toast('No se pudo abrir la tarea de Classroom.','err');return;}
   const saved=data.classroom.tasks.find(task=>classroomWorkKey(task.url)===key);
   const task=saved?{...saved,desc:saved.desc||incoming.desc,url:incoming.url}:
     {id:'classroom-document-'+key,src:'classroom',title:incoming.title||'Tarea de Classroom',kind:incoming.kind,desc:incoming.desc,url:incoming.url};
-  openTask(task,true);
+  openTask({...task,classroomTarget:target,classroomAnswer:incoming.answer,classroomDocument:incoming.documentUrl},true);
+}
+function applyClassroomWriting(ticket,text){
+  return new Promise((resolve,reject)=>{
+    const request=crypto.randomUUID();
+    const finish=error=>{
+      clearTimeout(timer);
+      window.removeEventListener('message',onMessage);
+      if(error)reject(new Error(error));else resolve();
+    };
+    const onMessage=event=>{
+      const message=event.data;
+      if(event.source!==window||event.origin!==location.origin||message?.type!=='MS_EXT_CLASSROOM_APPLY_RESULT'||message.ticket!==ticket||message.request!==request)return;
+      finish(message.ok?'':message.error||'No se pudo escribir en la tarea de Classroom.');
+    };
+    const timer=setTimeout(()=>finish('La extensión no respondió. Abre de nuevo la tarea de Classroom.'),12000);
+    window.addEventListener('message',onMessage);
+    window.postMessage({type:'MS_EXT_CLASSROOM_APPLY',ticket,request,text},location.origin);
+  });
 }
 // pasa tus claves de IA a tu extensión (se guardan solo en tu navegador) para la ayuda dentro de Electude
 function pushKeys(selectionExplicit = false){ if(!extVersion) return; window.postMessage({type: 'MS_EXT_KEYS', selectionExplicit, ...Providers.cleanKeys(cfg)}, location.origin); }
@@ -1870,7 +1935,7 @@ window.addEventListener('message', e => {
   if(m.type==='MS_EXT_CLASSROOM_DRAFT_RESULT'&&m.ticket===classroomDraftTicket){
     classroomDraftTicket=null;
     history.replaceState(null,'',location.pathname+location.search);
-    if(m.task)openClassroomDraft(m.task);
+    if(m.task)openClassroomDraft(m.task,m.target);
     else toast(m.error||'Vuelve a abrir el borrador desde Classroom.','err');
   }
   if(m.type==='MS_EXT_PERMISSIONS'||m.type==='MS_PERMISSIONS_STATE'){extPermissions=m.ready===true;renderExt();}
@@ -2137,8 +2202,8 @@ window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
 const isGecko = () => /Firefox\//.test(navigator.userAgent);
 const extZip = () => isGecko() ? 'mi-estudio-extension-firefox.zip' : 'mi-estudio-extension.zip';
 /* ---------- avisos de versión nueva (lee version.json de GitHub) ---------- */
-const APP_VERSION = '2026.12.04.1';
-let LATEST = {app: APP_VERSION, extension: '2.3.0'};
+const APP_VERSION = '2026.12.04.3';
+let LATEST = {app: APP_VERSION, extension: '2.3.2'};
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
 const extOutdated = () => !!extVersion && vLess(extVersion, LATEST.extension);
 async function checkVersions(){
