@@ -1,0 +1,24 @@
+#taskDoc{--doc-ink:#202a3a;--doc-muted:#536277;--doc-line:#dce1ea;--doc-action:#5346ad;--doc-paper:#fff;color:var(--doc-ink);background:#f1f3f8;border:1px solid var(--doc-line);border-radius:18px;padding:0;width:min(1180px,96vw);max-width:96vw;height:min(870px,94dvh);max-height:94dvh}
+#taskDoc[open]{display:flex;flex-direction:column}
+#taskDoc .taskDocHead,#taskDoc .taskToolbar{display:flex;align-items:center;gap:8px;background:#fff;border-bottom:1px solid var(--doc-line);padding:11px 16px}
+.taskDocIdentity{min-width:0;flex:1}
+.taskDocSource{display:block;color:var(--doc-muted);font-size:12px}
+.taskDocTitle{display:block;font-weight:650;font-size:17px;margin:2px 0;overflow-wrap:anywhere;line-height:1.2}
+.taskDocSaved{font-size:12px;color:var(--doc-muted)}
+#taskDoc .taskDocButton{border:1px solid var(--doc-line);border-radius:8px;background:#fff;color:var(--doc-ink);padding:8px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
+#taskDoc .taskDocButton.primary{background:var(--doc-action);border-color:var(--doc-action);color:white}
+#taskDoc button:disabled{opacity:.55;cursor:wait}
+#taskDoc :focus-visible{outline:2px solid #6650cf;outline-offset:2px}
+#taskDoc .taskToolbar{padding-block:7px;flex-wrap:wrap}
+#taskDoc .taskDocBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,325px);flex:1;min-height:0}
+.taskPaperArea{overflow:auto;padding:28px clamp(14px,4vw,48px)}
+.taskSheet{box-sizing:border-box;margin:0 auto;width:min(100%,760px);min-height:100%;padding:clamp(20px,5vw,68px);background:var(--doc-paper);border:1px solid var(--doc-line);box-shadow:0 6px 24px #26375b0d;outline:none;font-size:16px;line-height:1.65;overflow-wrap:anywhere}
+.taskSheet:empty::before{content:attr(data-placeholder);color:#727f92;pointer-events:none}
+.taskSheet p{margin:0 0 .85em}.taskSheet h1,.taskSheet h2,.taskSheet h3,.taskSheet h4{margin:1em 0 .4em;line-height:1.25}.taskSheet table{width:100%;border-collapse:collapse}.taskSheet th,.taskSheet td{border:1px solid var(--doc-line);padding:6px;vertical-align:top}.taskSheet th{background:#f1eefb;text-align:left}.taskSheet pre{white-space:pre-wrap}
+.taskDocForm{overflow:auto;padding:19px;background:#fff;border-left:1px solid var(--doc-line)}
+.taskDocForm h3{margin:0 0 14px;font-size:16px}.taskDocForm label{display:block;font-size:13px;font-weight:650;margin:12px 0 4px;color:var(--doc-ink)}
+.taskDocForm select,.taskDocForm input,.taskDocForm textarea{width:100%;font:inherit;font-size:14px;color:var(--doc-ink);border:1px solid var(--doc-line);border-radius:9px;background:#f8f9fc;padding:8px}
+.taskDocForm textarea{min-height:95px;resize:vertical}.taskDocForm #taskDetails{min-height:64px}.taskDocFields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.taskDocFile{padding:9px;border:1px dashed #aaa0d2;border-radius:10px;background:#f7f5ff}.taskDocFile input{padding:4px;border:0;background:transparent}.taskDocForm p,.taskDocStatus{font-size:12px;line-height:1.45;color:var(--doc-muted)}
+.taskDocForm .taskGenerateActions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.taskDocMaterials{font-size:13px;border:0}.taskDocMaterials a{overflow-wrap:anywhere}.taskDocStatus:empty{display:none}
+@media(max-width:720px){#taskDoc{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}#taskDoc .taskDocHead{flex-wrap:wrap;padding:9px 10px}.taskDocIdentity{flex-basis:60%}#taskDoc .taskDocBody{display:flex;flex-direction:column;overflow:auto}.taskDocForm{order:-1;overflow:visible;border-left:0;border-bottom:1px solid var(--doc-line);padding:13px}.taskPaperArea{overflow:visible;padding:14px;min-height:420px}.taskSheet{min-height:400px}.taskDocForm textarea{min-height:72px}}
