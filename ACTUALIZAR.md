@@ -1,8 +1,10 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.09.1**
+Web **2026.12.09.2**
 
 ## Conectar OneDrive y Outlook
+
+Si la cuenta del centro muestra «Sin acceso» en Entra, solicita a informática que registre la aplicación y revise el consentimiento para esa cuenta. En **Microsoft** tienes los datos para enviarles y accesos que abren OneDrive y Outlook en sus páginas oficiales.
 
 1. En [Microsoft Entra](https://entra.microsoft.com/), registra una aplicación para Mi Estudio. Para aceptar cuentas de trabajo, educativas y personales, elige cuentas de cualquier directorio y cuentas personales de Microsoft.
 2. En **Autenticación**, añade la plataforma **Aplicación de página única (SPA)** con la dirección `https://kamaleon69.github.io/mi-estudio/microsoft-callback.html`.
