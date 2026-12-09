@@ -1,8 +1,10 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.09.3** · Extensión **2.3.6**
+Web **2026.12.09.4** · Extensión **2.3.6**
 
 ## Conectar OneDrive y Outlook
+
+Si la web de Microsoft está bloqueada, en **Microsoft → Desde el ordenador** puedes elegir una carpeta que OneDrive ya haya sincronizado en tu equipo. También puedes importar los mensajes que guardes desde Outlook de escritorio como EML o TXT de texto sin formato. Mi Estudio muestra los asuntos, remitentes y fechas en esta pestaña.
 
 Con la extensión **2.3.6**, abre la pestaña **Microsoft** y pulsa **Sincronizar con extensión**. Usa las pestañas de OneDrive y Outlook de esa ventana. Si necesitas iniciar sesión, hazlo en las páginas oficiales, abre **Mis archivos** y **Bandeja de entrada**, y vuelve a pulsar el botón. Se importan hasta 25 elementos de cada lista visible, incluidos nombres de archivos y asuntos de mensajes. Este modo funciona con tu sesión del navegador y puedes usarlo sin configurar Microsoft Entra.
 

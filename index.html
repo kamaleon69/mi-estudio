@@ -187,6 +187,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
 .ms-items li{border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
 .ms-items a,.ms-folder{color:var(--accent);font-weight:600}
 .ms-items .meta{display:block}
+.ms-items li>.btn{display:block;margin-top:5px}
 .ms-folder{padding:0;border:0;background:none;text-align:left;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 .ms-url{overflow-wrap:anywhere}
 @media(max-width:640px){.ms-services{grid-template-columns:1fr}}
@@ -249,7 +250,8 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
           <button id="msDisconnect" class="btn small" type="button" hidden>Desconectar de Mi Estudio</button></div>
       </div>
       <div class="row">
-        <button id="msExtensionSync" class="btn primary" type="button">Sincronizar con extensión</button>
+        <button id="msLocalOpen" class="btn primary" type="button" aria-expanded="false" aria-controls="msLocal">Desde el ordenador</button>
+        <button id="msExtensionSync" class="btn" type="button">Sincronizar con extensión</button>
         <a class="btn small" href="https://onedrive.cloud.microsoft/" target="_blank" rel="noopener noreferrer">Abrir OneDrive del centro ↗</a>
         <a class="btn small" href="https://outlook.office365.com/" target="_blank" rel="noopener noreferrer">Abrir Outlook del centro ↗</a>
         <a class="btn small" href="https://m365.cloud.microsoft/" target="_blank" rel="noopener noreferrer">Microsoft 365 ↗</a>
@@ -275,6 +277,33 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       </form>
       </details>
       <p class="meta" id="msStatus" role="status"></p>
+    </div>
+    <div id="msLocal" hidden>
+      <div class="ms-services">
+        <div class="card ms-service" aria-labelledby="msLocalDriveTitle">
+          <h3 id="msLocalDriveTitle">OneDrive del ordenador</h3>
+          <p>En el Explorador de archivos o Finder, selecciona una carpeta o archivos de tu OneDrive sincronizado.</p>
+          <div class="row">
+            <button id="msLocalPickFolder" class="btn small" type="button">Elegir carpeta</button>
+            <button id="msLocalPickFiles" class="btn small" type="button">Elegir archivos</button>
+            <button id="msLocalRefresh" class="btn small" type="button" hidden>Actualizar carpeta</button>
+            <button id="msLocalUp" class="btn small" type="button" hidden>Subir de carpeta</button>
+          </div>
+          <input id="msLocalFolderInput" type="file" webkitdirectory multiple hidden>
+          <input id="msLocalFileInput" type="file" multiple hidden>
+          <p id="msLocalDriveStatus" class="meta ms-url" role="status"></p>
+          <ul id="msLocalDriveList" class="ms-items"></ul>
+        </div>
+        <div class="card ms-service" aria-labelledby="msLocalMailTitle">
+          <h3 id="msLocalMailTitle">Mensajes de Outlook</h3>
+          <p>Guarda los mensajes desde Outlook de escritorio como <strong>EML</strong> o en texto sin formato (<strong>TXT</strong>) y selecciónalos aquí.</p>
+          <button id="msLocalPickMail" class="btn small" type="button">Importar mensajes</button>
+          <input id="msLocalMailInput" type="file" accept=".eml,.txt,message/rfc822,text/plain" multiple hidden>
+          <p id="msLocalMailStatus" class="meta" role="status"></p>
+          <ul id="msLocalMailList" class="ms-items"></ul>
+        </div>
+      </div>
+      <button id="msLocalClear" class="btn small" type="button" hidden>Quitar datos del ordenador de esta pestaña</button>
     </div>
     <div class="ms-services" id="msServices" hidden>
       <div class="card ms-service" aria-labelledby="msDriveTitle">
@@ -2558,7 +2587,7 @@ window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
 const isGecko = () => /Firefox\//.test(navigator.userAgent);
 const extZip = () => isGecko() ? 'mi-estudio-extension-firefox.zip' : 'mi-estudio-extension.zip';
 /* ---------- avisos de versión nueva (lee version.json de GitHub) ---------- */
-const APP_VERSION = '2026.12.09.3';
+const APP_VERSION = '2026.12.09.4';
 let LATEST = {app: APP_VERSION, extension: '2.3.6'};
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
 const extOutdated = () => !!extVersion && vLess(extVersion, LATEST.extension);
@@ -2897,5 +2926,6 @@ if(location.hash === '#ext-update'){ history.replaceState(null, '', location.pat
 </script>
 <script src="microsoft.js"></script>
 <script src="microsoft-panel.js"></script>
+<script src="microsoft-local.js"></script>
 </body>
 </html>
