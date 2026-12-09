@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Activar los avisos al móvil · Mi Estudio</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6f9;--card:#fff;--ink:#1c2430;--line:#dce3ee;--accent:#2563eb;--soft:#e8f0fe}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{max-width:780px;padding:24px 18px 60px;margin:auto}a{color:var(--accent);overflow-wrap:anywhere}h1{font-size:30px;line-height:1.2}h2{font-size:20px;margin:0 0 8px}.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0}.number{display:inline-grid;place-items:center;width:32px;height:32px;margin-right:8px;background:var(--accent);color:#fff;border-radius:50%;font-size:18px}code{overflow-wrap:anywhere;font-size:14px}pre{background:var(--bg);border-radius:8px;padding:14px;white-space:pre-wrap}.note{padding:16px;border-radius:12px;background:var(--soft)}.back{display:inline-flex;align-items:center;min-height:44px}li{margin:8px 0}@media(prefers-color-scheme:dark){:root{--bg:#11151b;--card:#1a2029;--ink:#e6e9ef;--line:#2a323e;--accent:#8bb3ff;--soft:#172a4b}}@media(max-width:500px){h1{font-size:25px}.step{padding:16px}}
+</style>
+<main>
+<a class="back" href="../index.html">← Volver a Mi Estudio</a>
+<h1>🔔 Un aviso cuando queden 8 horas</h1>
+<p>Prepara el servicio una vez desde el ordenador. Después activa los avisos en cada móvil donde quieras recibirlos.</p>
+<p class="note"><strong>La web puede seguir en GitHub Pages.</strong> Para avisar con la app cerrada hace falta publicar el servicio de envío incluido en esta carpeta. Subir los archivos a GitHub, por sí solo, no lo pone en marcha.</p>
+<section class="step"><h2><span class="number">1</span> Prepara tu cuenta</h2><p>Crea una cuenta en <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Cloudflare</a> e instala <a href="https://nodejs.org/es/download" target="_blank" rel="noopener">Node.js LTS</a> en el ordenador. El servicio usa Workers y almacenamiento SQLite, disponibles en el plan Free con <a href="https://developers.cloudflare.com/durable-objects/platform/pricing/" target="_blank" rel="noopener">límites de uso</a>.</p><p>No necesitas comprar un dominio ni crear una cuenta de Apple Developer.</p></section>
+<section class="step"><h2><span class="number">2</span> Publica el servicio</h2><p>En la carpeta <code>notificaciones</code>, abre <code>wrangler.toml</code>. Comprueba que <code>APP_URL</code> y <code>VAPID_SUBJECT</code> contienen la dirección HTTPS de tu web, con la barra final.</p><p>Abre una terminal en esa carpeta y ejecuta:</p><pre><code>npx wrangler login
+npx wrangler deploy</code></pre><p>Inicia sesión en la ventana que se abre. Al terminar, copia la dirección del servicio que aparece en la terminal:</p><pre><code>https://mi-estudio-avisos.tu-cuenta.workers.dev</code></pre><p>Las claves privadas se crean dentro del servicio. No hay que pegarlas en GitHub.</p></section>
+<section class="step"><h2><span class="number">3</span> Conecta Mi Estudio</h2><p>En el archivo <code>notifications-config.json</code> de la raíz de la web, guarda tu dirección:</p><pre><code>{
+  "serviceUrl": "https://mi-estudio-avisos.tu-cuenta.workers.dev"
+}</code></pre><p>Sube todos los archivos actualizados a GitHub. También puedes pegar esa dirección en <strong>Ajustes → Avisos de tareas → i → Dirección del servicio</strong> en el móvil y pulsar <strong>Guardar y comprobar servicio</strong>.</p></section>
+<section class="step"><h2><span class="number">4</span> Activa en el móvil</h2><ol><li>Abre Mi Estudio y actualiza o importa tus tareas.</li><li><strong>En iPhone/iPad:</strong> con iOS/iPadOS 16.4 o posterior, abre la web en Safari → Compartir → Añadir a pantalla de inicio. Ábrela desde ese icono para recibir avisos.</li><li>Entra en <strong>Ajustes → Avisos de tareas → Activar en este dispositivo</strong> y acepta el permiso.</li><li>Pulsa <strong>Enviar aviso de prueba</strong> y comprueba que llega a ese móvil.</li></ol></section>
+<p class="note">Se avisa de las tareas pendientes con fecha. Si quedan menos de ocho horas al activar, recibirás el aviso en el siguiente envío. Después de entregar en Moodle o Classroom, actualiza Mi Estudio o márcala como entregada aquí. Los avisos usan la última lista sincronizada; la conexión y los ajustes del móvil pueden retrasar su entrega.</p>
+<p>Pulsar el aviso abre la tarea. Puedes desactivarlos desde Ajustes en cualquier momento.</p>
+<details class="step"><summary><strong>Si no llega la prueba</strong></summary><p>Comprueba el permiso de notificaciones de esta app, la conexión y que has abierto Mi Estudio desde su icono en iPhone/iPad. Desactiva y vuelve a activar los avisos. Si aparece «Origen no autorizado», revisa <code>APP_URL</code> en <code>wrangler.toml</code> y publica de nuevo con <code>npx wrangler deploy</code>.</p><p>El archivo <code>notificaciones/README.md</code> del paquete contiene el detalle técnico y los pasos para actualizar el servicio.</p></details>
+<p><a href="https://webkit.org/blog/13878/" target="_blank" rel="noopener">Información de WebKit sobre avisos en iPhone y iPad</a></p>
+</main>
+</html>

@@ -1,10 +1,20 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.04.5** · Extensión **2.3.4**
+Web **2026.12.09.1**
+
+## Conectar OneDrive y Outlook
+
+1. En [Microsoft Entra](https://entra.microsoft.com/), registra una aplicación para Mi Estudio. Para aceptar cuentas de trabajo, educativas y personales, elige cuentas de cualquier directorio y cuentas personales de Microsoft.
+2. En **Autenticación**, añade la plataforma **Aplicación de página única (SPA)** con la dirección `https://kamaleon69.github.io/mi-estudio/microsoft-callback.html`.
+3. En **Permisos de API → Microsoft Graph → Permisos delegados**, añade `User.Read`, `Files.Read` y `Mail.ReadBasic`. Estos permisos permiten consultar el perfil, los archivos y los datos básicos de los mensajes.
+4. Copia el **ID de aplicación (cliente)**. Pégalo en **Microsoft → Configurar el acceso** para usarlo en tu navegador. Para configurarlo para todos, pon ese ID público en el atributo `data-client-id` de la sección `microsoft` de `index.html`. La web inicia sesión con PKCE y el ID público.
+5. Pulsa **Conectar cuenta Microsoft**, elige tu cuenta y acepta los permisos. Si tu centro restringe el consentimiento de aplicaciones, puede necesitar aprobar el acceso.
 
 Extrae el ZIP completo y sube su contenido a la raíz del repositorio de la web. En Chrome o Edge, actualiza la carpeta cargada con `extension-chrome` y recarga la extensión. En Firefox o Zen, usa `mi-estudio-extension-firefox.zip` para cargarla temporalmente desde `about:debugging#/runtime/this-firefox`.
 
-En una actividad pendiente, **Autocompletar** pide los datos obligatorios en la hoja situada a la derecha. Elige si quieres conservar cada dato y pulsa **Completar con estos datos**. El fondo verde marca todo el contenido añadido y el ámbar señala los huecos pendientes. **Archivos de la actividad** indica qué PDF y documentos puedes descargar o abrir también desde el editor.
+Debajo de la barra de formato, cambia entre el documento que estás creando, la vista de **PDF** y **Actividad**, donde están el enunciado y los enlaces. Puedes abrir el PDF en otra pestaña si tu navegador impide verlo dentro del editor.
+
+En una actividad pendiente, **Autocompletar** pide los datos obligatorios en la hoja de la derecha. En cada campo, elige **Solo esta tarea** o **Guardar para próximas tareas** y pulsa **Completar con estos datos**. El fondo verde marca todo el contenido añadido y el ámbar señala los huecos pendientes.
 
 Si ya configuraste los avisos al móvil, conserva la URL `serviceUrl` de tu archivo `notifications-config.json` al sustituir los archivos.
 

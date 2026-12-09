@@ -6,7 +6,19 @@
  const languageName=value=>value==='ca'?'català':'castellano';
  const formats={answer:'Redacta una respuesta desarrollada.',questions:'Conserva la numeración y responde cada pregunta por separado.',report:'Organiza un informe con títulos y apartados pertinentes.',slides:'Organiza el guion por diapositivas con títulos y puntos clave.',table:'Usa una tabla Markdown para los datos comparables y un texto breve si hace falta.',outline:'Prepara un esquema ordenado con los pasos o secciones del trabajo.',auto:'Ajusta el formato al tipo de actividad y a su enunciado.'};
  const defaultFormat=kind=>/quiz|question|^q$|cuestionario|multiple_choice/i.test(kind||'')?'questions':'auto';
- const fieldKey=label=>String(label).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ const fieldAliases=new Map([
+  ['nom','nombre'],['primer nombre','nombre'],['nom de pila','nombre'],
+  ['nom complet','nombre completo'],['nombre y apellidos','nombre completo'],['nom i cognoms','nombre completo'],
+  ['cognoms','apellidos'],['curs','curso'],['grup','grupo']
+ ]);
+ function fieldKey(label){
+  const key=String(label).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  return fieldAliases.get(key)||key;
+ }
+ function savedField(profile,key){
+  if(Object.hasOwn(profile,key)&&typeof profile[key]==='string')return profile[key];
+  return Object.entries(profile).find(([label,value])=>typeof value==='string'&&fieldKey(label)===key)?.[1]||'';
+ }
  function completionResult(raw){
   const text=raw.trim().replace(/^\x60{3}(?:json|text)?\s*\n([\s\S]*?)\n\x60{3}$/i,'$1').trim();
   const request=text.match(/^DATOS_REQUERIDOS\s*:\s*([\s\S]*)$/i);
@@ -75,5 +87,5 @@
   }
  }
  const append=(draft,addition)=>draft+(draft&&!/\s$/.test(draft)?'\n\n':'')+addition;
- scope.MiEstudioTaskAI={languageName,selectedProvider,defaultFormat,prompt,completionResult,Composer,append};if(typeof module!=='undefined'&&module.exports)module.exports=scope.MiEstudioTaskAI;
+ scope.MiEstudioTaskAI={languageName,selectedProvider,defaultFormat,prompt,completionResult,savedField,Composer,append};if(typeof module!=='undefined'&&module.exports)module.exports=scope.MiEstudioTaskAI;
 })(globalThis);

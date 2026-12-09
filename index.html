@@ -26,7 +26,7 @@ nav{display:flex;gap:4px;padding:8px 16px;background:var(--card);border-bottom:1
 nav button{border:0;background:none;padding:8px 14px;border-radius:999px;color:var(--muted);font:inherit;cursor:pointer;white-space:nowrap}
 nav button.on{background:var(--brand);color:var(--bg)}
 main{max-width:900px;margin:0 auto;padding:16px 16px 80px}
-section{display:none}section.on{display:block}
+main>section:not(.on){display:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -178,6 +178,18 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.spin{animation-duration:2s}}
 .installFigure{margin:18px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.installFigure img{display:block;width:100%;height:auto;border-radius:8px}.installFigure figcaption{font-size:14px;line-height:1.5;margin-top:10px}.installFigure figcaption a{display:inline-block;padding:8px 0;min-height:36px}
 #dlg{max-height:calc(var(--visual-height,100dvh) - 12px)}.taskAuto{margin:12px 0}
+.ms-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ms-header h2,.ms-service h3{margin:0 0 6px;font-size:17px;text-transform:none;letter-spacing:normal;color:var(--ink)}
+.ms-header p,.ms-service p{margin:0 0 10px}
+.ms-services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ms-service{min-width:0}
+.ms-items{margin:0 0 8px;padding:0;list-style:none}
+.ms-items li{border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
+.ms-items a,.ms-folder{color:var(--accent);font-weight:600}
+.ms-items .meta{display:block}
+.ms-folder{padding:0;border:0;background:none;text-align:left;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.ms-url{overflow-wrap:anywhere}
+@media(max-width:640px){.ms-services{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -192,6 +204,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
   <button data-tab="pend" class="on">Pendientes</button>
   <button data-tab="study">Zonas de estudio</button>
   <button data-tab="elec">Electude</button>
+  <button data-tab="microsoft" type="button">Microsoft</button>
   <button data-tab="cfg">Ajustes</button>
 </nav>
 <main>
@@ -225,6 +238,45 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       <p class="meta small" id="elecCaptureHelp" style="margin-top:8px">Abre el enunciado en Electude y pulsa el botón: la IA te dirá la opción correcta y por qué.</p>
       <div class="msg info" id="elecMobileNotice" hidden style="text-align:left;margin-top:12px" role="note"><b>El ayudante integrado de Electude no funciona en móvil.</b> El panel lateral, las marcas sobre el dibujo, el automático y Autocompletar requieren la extensión en un ordenador. En este móvil puedes abrir Electude y consultar una captura con el chat de Mi Estudio.</div>
       <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.3.4):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Ajusta el mínimo y el máximo: por defecto espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
+    </div>
+  </section>
+
+  <section id="microsoft" data-client-id="" aria-labelledby="msTitle">
+    <div class="card">
+      <div class="ms-header">
+        <div><h2 id="msTitle">OneDrive y Outlook</h2><p id="msAccount" class="meta" hidden></p></div>
+        <div class="row"><button id="msRefresh" class="btn small" type="button" hidden>Actualizar</button>
+          <button id="msDisconnect" class="btn small" type="button" hidden>Desconectar de Mi Estudio</button></div>
+      </div>
+      <form id="msConnectForm">
+        <p>Conecta tu cuenta Microsoft para consultar tus archivos y los mensajes recientes de la bandeja de entrada.</p>
+        <button id="msConnect" class="btn primary" type="submit">Conectar cuenta Microsoft</button>
+        <details id="msSetup" class="help">
+          <summary>Configurar el acceso</summary>
+          <label for="msClientId">ID de aplicación (cliente) de Microsoft Entra</label>
+          <input id="msClientId" type="text" spellcheck="false" autocapitalize="none" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000">
+          <p class="meta">Registra la web como aplicación de página única (SPA) en <a href="https://entra.microsoft.com/" target="_blank" rel="noopener noreferrer">Microsoft Entra</a> con esta dirección de retorno:</p>
+          <p class="meta"><code id="msCallbackUri" class="ms-url"></code></p>
+        </details>
+      </form>
+      <p class="meta" id="msStatus" role="status"></p>
+    </div>
+    <div class="ms-services" id="msServices" hidden>
+      <div class="card ms-service" aria-labelledby="msDriveTitle">
+        <h3 id="msDriveTitle">OneDrive</h3>
+        <p id="msPath" class="meta ms-url">Mis archivos</p>
+        <button id="msUp" class="btn small" type="button" hidden>Volver a la carpeta anterior</button>
+        <p id="msFilesStatus" class="meta" role="status"></p>
+        <ul id="msFiles" class="ms-items"></ul>
+        <button id="msMoreFiles" class="btn small" type="button" hidden>Ver más archivos</button>
+      </div>
+      <div class="card ms-service" aria-labelledby="msMailTitle">
+        <h3 id="msMailTitle">Outlook</h3>
+        <p class="meta">Bandeja de entrada</p>
+        <p id="msMailStatus" class="meta" role="status"></p>
+        <ul id="msMail" class="ms-items"></ul>
+        <button id="msMoreMail" class="btn small" type="button" hidden>Ver más mensajes</button>
+      </div>
     </div>
   </section>
 
@@ -455,9 +507,38 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
     <button type="button" class="taskDocButton" id="taskApply" hidden>Usar en la tarea</button>
     <button type="button" class="taskDocButton" id="taskUndo" hidden>Deshacer texto IA</button>
   </div>
+  <div class="taskDocTabs" role="tablist" aria-label="Vistas del documento">
+    <button id="taskTabDocument" class="taskDocTab" type="button" role="tab" data-task-tab="document" aria-selected="true" aria-controls="taskDocumentPanel"><span>Documento</span><small>.html</small></button>
+    <button id="taskTabPdf" class="taskDocTab" type="button" role="tab" data-task-tab="pdf" aria-selected="false" aria-controls="taskPdfPanel" tabindex="-1">PDF</button>
+    <button id="taskTabActivity" class="taskDocTab" type="button" role="tab" data-task-tab="activity" aria-selected="false" aria-controls="taskActivityPanel" tabindex="-1">Actividad</button>
+  </div>
   <p class="taskDocStatus" id="taskGenerateStatus" role="status"></p>
   <div class="taskDocBody">
-    <div class="taskPaperArea"><div class="taskSheet" role="textbox" aria-multiline="true" aria-label="Documento editable" contenteditable="true" data-placeholder="Escribe aquí o pulsa Autocompletar"></div></div>
+    <div class="taskDocWorkspace">
+      <div id="taskDocumentPanel" class="taskDocPane taskPaperArea" role="tabpanel" aria-labelledby="taskTabDocument">
+        <div class="taskSheet" role="textbox" aria-multiline="true" aria-label="Documento editable" contenteditable="true" data-placeholder="Escribe aquí o pulsa Autocompletar"></div>
+      </div>
+      <section id="taskPdfPanel" class="taskDocPane taskPdfPane" role="tabpanel" aria-labelledby="taskTabPdf" tabindex="0" hidden>
+        <p id="taskPdfEmpty" class="taskPdfEmpty">No hay PDF adjuntos.</p>
+        <div class="taskPdfBar" id="taskPdfBar" hidden>
+          <strong id="taskPdfName"></strong>
+          <select id="taskPdfChoice" aria-label="PDF que se muestra" hidden></select>
+          <a id="taskPdfOpen" class="taskDocButton" target="_blank" rel="noopener noreferrer">Abrir PDF ↗</a>
+          <a id="taskPdfDownload" class="taskDocButton" target="_blank" rel="noopener noreferrer">Descargar PDF</a>
+        </div>
+        <div id="taskPdfPreview" class="taskPdfPreview"></div>
+      </section>
+      <section id="taskActivityPanel" class="taskDocPane taskActivityPane" role="tabpanel" aria-labelledby="taskTabActivity" hidden>
+        <div class="taskActivitySheet">
+          <h3>Enunciado y materiales</h3>
+          <label for="taskStatement">Enunciado</label><textarea id="taskStatement" placeholder="Pega las indicaciones de la tarea"></textarea>
+          <label for="taskDetails">Datos y requisitos <small>(opcional)</small></label><textarea id="taskDetails" placeholder="Incluye tus resultados, la extensión y los criterios que debes seguir"></textarea>
+          <h4>Archivos y enlaces</h4>
+          <p id="taskMaterialsEmpty">No hay archivos ni enlaces disponibles.</p>
+          <ul class="taskDocMaterials taskAttachmentList"></ul>
+        </div>
+      </section>
+    </div>
     <aside class="taskDocForm" aria-label="Datos y materiales">
       <section class="taskDataSheet" aria-labelledby="taskRequiredTitle">
         <h3 id="taskRequiredTitle">Datos de la actividad</h3>
@@ -469,7 +550,6 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
           <button class="taskForget" id="taskForget" type="button" hidden>Borrar datos guardados</button>
         </form>
         <div class="taskDocMarks"><span class="taskAdded">Añadido por la IA</span><span class="taskMissing">Dato pendiente</span></div>
-        <details class="taskDocMaterials" hidden><summary>Archivos y materiales</summary><ul class="mods"></ul></details>
       </section>
       <details class="taskDocSettings" id="taskDocSettings">
         <summary>Opciones del documento</summary>
@@ -477,8 +557,6 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
           <div><label for="taskFormat">Formato</label><select id="taskFormat"><option value="auto">Según la tarea</option><option value="answer">Respuesta escrita</option><option value="questions">Preguntas y respuestas</option><option value="report">Informe</option><option value="slides">Guion de presentación</option><option value="table">Tabla</option><option value="outline">Esquema de trabajo</option></select></div>
           <div><label for="taskLanguage">Idioma</label><select id="taskLanguage"><option value="es">Castellano</option><option value="ca">Català</option></select></div>
         </div>
-        <label for="taskStatement">Enunciado</label><textarea id="taskStatement" placeholder="Pega las indicaciones de la tarea"></textarea>
-        <label for="taskDetails">Datos y requisitos <small>(opcional)</small></label><textarea id="taskDetails" placeholder="Incluye tus resultados, la extensión y los criterios que debes seguir"></textarea>
         <a class="taskDocButton" id="taskExistingDoc" target="_blank" rel="noopener" hidden>Abrir el documento de la tarea ↗</a>
         <label for="taskImage">Documento o captura <small>(opcional)</small></label>
         <div class="taskDocFile"><input id="taskImage" type="file" accept="image/*,.pdf,.docx,.txt,.md,.csv"><p id="taskImageStatus" role="status"></p><button class="taskDocButton" id="taskTemplate" type="button" hidden>Usar texto como plantilla</button></div>
@@ -1198,7 +1276,7 @@ function openTaskDocument(task, editor){
       const box=document.createElement('div'),label=document.createElement('label'),input=document.createElement('textarea');
       const choice=document.createElement('label'),scope=document.createElement('select');
       input.id='task-data-'+i;input.required=true;input.maxLength=1200;input.rows=2;
-      input.value=confirmed.get(field.key)?.value??(typeof saved[field.key]==='string'&&Object.hasOwn(saved,field.key)?saved[field.key]:'');
+      input.value=confirmed.get(field.key)?.value??MiEstudioTaskAI.savedField(saved,field.key);
       input.oninput=()=>{box.className=input.value.trim()?'taskRequiredField':'taskRequiredField taskMissing';};
       input.oninput();
       label.htmlFor=input.id;label.textContent=field.label;box.append(label);
@@ -1224,7 +1302,7 @@ function openTaskDocument(task, editor){
     const saved=profile();
     if(store.set('taskAutofillProfile',{})===false){status.textContent='No se pudieron borrar los datos guardados.';return;}
     for(const {field,input,scope} of requiredInputs){
-      if(!confirmed.has(field.key)&&input.value===saved[field.key])input.value='';
+      if(!confirmed.has(field.key)&&input.value===MiEstudioTaskAI.savedField(saved,field.key))input.value='';
       input.oninput();scope.value='task';
     }
     forget.hidden=true;
@@ -1297,6 +1375,7 @@ function openTaskDocument(task, editor){
     cancelCurrent('');
     resetRequired();
     const sequence=++fileSequence,selected=file.files?.[0];
+    paper.setLocalPdf?.(null);
     images=[];attachment=null;attachmentError=false;loading=!!selected;refresh();
     if(!selected){fileStatus.textContent='PDF, Word, texto o imagen.';return;}
     fileStatus.textContent='Preparando '+selected.name+'…';
@@ -1304,7 +1383,11 @@ function openTaskDocument(task, editor){
       const isImage=selected.type?.startsWith('image/')||/\.(png|jpe?g|webp|gif)$/i.test(selected.name);
       const result=isImage?await shrinkImage(selected):await MiEstudioDocument.read(selected);
       if(sequence!==fileSequence||!dialog.open)return;
-      if(isImage)images=[result];else attachment=result;
+      if(isImage)images=[result];
+      else{
+        attachment=result;
+        if(result.pdf)paper.setLocalPdf?.(selected);
+      }
       fileStatus.textContent=selected.name+' · Preparado';
     }catch(error){if(sequence===fileSequence&&dialog.open){attachmentError=true;fileStatus.textContent=error.message||'No se pudo leer el archivo.';}}
     finally{if(sequence===fileSequence&&dialog.open){loading=false;refresh();}}
@@ -1315,7 +1398,8 @@ function openTaskDocument(task, editor){
     if(attachmentError){status.textContent='Sustituye el archivo que no se pudo leer.';return;}
     const snapshot=paper.snapshot(),localBefore=store.get(draftKey),controller=new AbortController(),job={controller};
     if(!statement.value.trim()&&!snapshot.text.trim()&&!images.length&&!attachment){
-      status.textContent='Añade el enunciado o un archivo de la tarea.';taskOptions.open=true;statement.focus();return;
+      status.textContent='Añade el enunciado o un archivo de la tarea.';
+      paper.selectTab?.('activity');statement.focus();return;
     }
     const slots=paper.slotCount?.()||0;
     if(slots&&(snapshot.text.length>26000||slots>60)){status.textContent='El documento tiene demasiados datos o huecos. Completa por secciones de hasta 60 huecos.';return;}
@@ -2459,7 +2543,7 @@ window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
 const isGecko = () => /Firefox\//.test(navigator.userAgent);
 const extZip = () => isGecko() ? 'mi-estudio-extension-firefox.zip' : 'mi-estudio-extension.zip';
 /* ---------- avisos de versión nueva (lee version.json de GitHub) ---------- */
-const APP_VERSION = '2026.12.04.5';
+const APP_VERSION = '2026.12.09.1';
 let LATEST = {app: APP_VERSION, extension: '2.3.4'};
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
 const extOutdated = () => !!extVersion && vLess(extVersion, LATEST.extension);
@@ -2796,5 +2880,7 @@ document.addEventListener('click', e => {
 checkVersions(); setInterval(checkVersions, 30 * 60e3); document.addEventListener('visibilitychange', () => { if(!document.hidden) checkVersions(); });
 if(location.hash === '#ext-update'){ history.replaceState(null, '', location.pathname); setTimeout(showExtUpdate, 1500); }
 </script>
+<script src="microsoft.js"></script>
+<script src="microsoft-panel.js"></script>
 </body>
 </html>

@@ -10,21 +10,46 @@
 #taskDoc button:disabled{opacity:.55;cursor:wait}
 #taskDoc :focus-visible{outline:2px solid #6650cf;outline-offset:2px}
 #taskDoc .taskToolbar{padding-block:7px;flex-wrap:wrap}
+#taskDoc .taskToolbar button[data-format]:disabled{cursor:default}
+.taskDocTabs{display:flex;align-items:end;gap:4px;padding:5px 16px 0;background:#f5f4fa;border-bottom:1px solid var(--doc-line);overflow-x:auto}
+.taskDocTab{display:flex;align-items:center;gap:6px;max-width:min(310px,55vw);padding:8px 13px;border:1px solid transparent;border-radius:8px 8px 0 0;background:transparent;color:var(--doc-muted);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.taskDocTab span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.taskDocTab small{color:inherit;font-size:10px;font-weight:500;flex:none}
+.taskDocTab:hover{background:#ece9f8}
+.taskDocTab[aria-selected="true"]{border-color:var(--doc-line);border-bottom-color:var(--doc-paper);background:var(--doc-paper);color:var(--doc-action);box-shadow:inset 0 2px var(--doc-action)}
+#taskDoc .taskDocTab:focus-visible{outline-offset:-3px}
 #taskDoc .taskDocBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,340px);flex:1;min-height:0}
-.taskPaperArea{overflow:auto;padding:24px 12px 24px 24px}
-.taskSheet,.taskDataSheet,.taskDocSettings{background:var(--doc-paper);border:1px solid var(--doc-line);box-shadow:0 4px 18px #26375b0d}
+.taskDocWorkspace{display:grid;grid-template-rows:minmax(0,1fr);min-width:0;min-height:0}
+.taskDocPane[hidden],.taskPdfBar[hidden]{display:none}
+.taskDocPane{min-width:0;min-height:0;overflow:auto;padding:24px 12px 24px 24px}
+.taskSheet,.taskDataSheet,.taskDocSettings,.taskActivitySheet{background:var(--doc-paper);border:1px solid var(--doc-line);box-shadow:0 4px 18px #26375b0d}
 .taskSheet{box-sizing:border-box;margin:0 auto;width:min(100%,760px);min-height:100%;padding:clamp(20px,5vw,64px);outline:none;font-size:16px;line-height:1.65;overflow-wrap:anywhere}
 .taskSheet:empty::before{content:attr(data-placeholder);color:#727f92;pointer-events:none}
 .taskSheet p{margin:0 0 .85em}.taskSheet h1,.taskSheet h2,.taskSheet h3,.taskSheet h4{margin:1em 0 .4em;line-height:1.25}.taskSheet table{width:100%;border-collapse:collapse}.taskSheet th,.taskSheet td{border:1px solid var(--doc-line);padding:6px;vertical-align:top}.taskSheet th{background:#f1eefb;text-align:left}.taskSheet pre{white-space:pre-wrap}
 .taskDocForm{display:grid;align-content:safe center;overflow:auto;padding:24px 20px 24px 8px}
 .taskDataSheet,.taskDocSettings{padding:19px}
 .taskDocSettings{margin-top:10px;padding-block:12px}
-.taskDocSettings summary,.taskDocMaterials summary{cursor:pointer;font-size:13px;font-weight:650}
-.taskDocForm h3{margin:0 0 14px;font-size:16px}.taskDocForm label{display:block;font-size:13px;font-weight:650;margin:12px 0 4px;color:var(--doc-ink)}
-.taskDocForm select,.taskDocForm input,.taskDocForm textarea{width:100%;font:inherit;font-size:14px;color:var(--doc-ink);border:1px solid var(--doc-line);border-radius:9px;background:#f8f9fc;padding:8px}
-.taskDocForm textarea{min-height:95px;resize:vertical}.taskDocForm #taskDetails{min-height:64px}.taskDocFields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.taskDocSettings summary{cursor:pointer;font-size:13px;font-weight:650}
+:is(.taskDocForm,.taskActivitySheet) h3{margin:0 0 14px;font-size:16px}
+:is(.taskDocForm,.taskActivitySheet) label{display:block;font-size:13px;font-weight:650;margin:12px 0 4px;color:var(--doc-ink)}
+.taskDocForm select,.taskDocForm input,.taskDocForm textarea,.taskActivitySheet textarea,.taskPdfBar select{width:100%;font:inherit;font-size:14px;color:var(--doc-ink);border:1px solid var(--doc-line);border-radius:9px;background:#f8f9fc;padding:8px}
+.taskDocForm textarea{min-height:95px;resize:vertical}.taskDocFields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .taskDocFile{padding:9px;border:1px dashed #aaa0d2;border-radius:10px;background:#f7f5ff}.taskDocFile input{padding:4px;border:0;background:transparent}.taskDocForm p,.taskDocStatus{font-size:12px;line-height:1.45;color:var(--doc-muted)}
-.taskDocMaterials{font-size:13px;border:0;margin-top:14px;padding-top:12px;border-top:1px solid var(--doc-line)}.taskDocMaterials a{overflow-wrap:anywhere}#taskGenerateStatus{margin:0;padding:7px 16px;background:#f7f5ff;border-bottom:1px solid var(--doc-line)}.taskDocStatus:empty{display:none}
+#taskGenerateStatus{margin:0;padding:7px 16px;background:#f7f5ff;border-bottom:1px solid var(--doc-line)}.taskDocStatus:empty{display:none}
+.taskActivitySheet{max-width:760px;margin:0 auto;padding:clamp(18px,4vw,36px)}
+.taskActivitySheet textarea{min-height:85px;resize:vertical}
+.taskActivitySheet #taskStatement{min-height:150px}
+.taskActivitySheet h4{margin:18px 0 6px;font-size:14px}
+.taskActivitySheet p,.taskDocMaterials{font-size:13px;color:var(--doc-muted)}
+.taskDocMaterials a{overflow-wrap:anywhere}
+.taskPdfPane:not([hidden]){display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px}
+.taskPdfBar,.taskPdfEmpty{background:var(--doc-paper);border:1px solid var(--doc-line);border-radius:8px;padding:10px}
+.taskPdfBar{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.taskPdfBar strong,.taskPdfBar select{min-width:0;flex:1 1 190px}
+.taskPdfBar strong{font-size:14px;overflow-wrap:anywhere}
+.taskPdfEmpty{margin:0;font-size:13px;color:var(--doc-muted)}
+.taskPdfPreview{min-width:0;min-height:0}
+.taskPdfPreview iframe,.taskPdfPreview object{display:block;width:100%;height:100%;border:1px solid var(--doc-line);border-radius:8px;background:var(--doc-paper)}
 .taskAdded{background-color:#e0f3e8;color:inherit}
 .taskMissing{background-color:#fff0d4;color:inherit}
 .taskSheet div.taskAdded,.taskSheet div.taskMissing{margin-block:12px;padding:12px 16px;border-radius:7px;display:flow-root}
@@ -60,10 +85,13 @@
   #taskDoc .taskDocHead{flex-wrap:wrap;padding:9px 10px}
   .taskDocIdentity{flex-basis:60%}
   #taskDoc .taskDocBody{display:flex;flex-direction:column;overflow:auto;padding:12px;gap:12px}
+  .taskDocWorkspace{display:block;flex:none}
   .taskDocForm{display:contents}
   .taskDataSheet{order:-1}
+  #taskDoc:not([data-task-view="document"]) .taskDataSheet{order:0}
   .taskDocSettings{order:1;margin:0}
-  .taskPaperArea{overflow:visible;padding:0}
+  .taskDocPane{overflow:visible;padding:0}
+  .taskPdfPreview:not(:empty){height:65dvh}
   .taskSheet{min-height:380px}
   .taskDocForm textarea{min-height:72px}
 }
