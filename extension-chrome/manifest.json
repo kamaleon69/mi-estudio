@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Mi Estudio · Sincronizar",
-  "version": "1.9.1",
-  "description": "Sincroniza Moodle y Classroom con Mi Estudio. Ayuda IA en Electude con autocompletado ON/OFF e intervalo configurable por respuesta.",
+  "version": "2.3.6",
+  "description": "Ayuda en Electude con APIs de Gemini, Groq, OpenRouter Free, Claude y OpenAI. Autocompletar en Preciso o Rápido y tiempos configurables.",
   "permissions": [
     "scripting",
     "tabs",
     "activeTab",
-    "storage"
+    "storage",
+    "contextMenus"
   ],
   "host_permissions": [
     "https://moodle4.net.fje.edu/*",
@@ -15,7 +16,10 @@
     "https://kamaleon69.github.io/*",
     "https://*.electude.eu/*",
     "https://generativelanguage.googleapis.com/*",
-    "https://api.anthropic.com/*"
+    "https://api.anthropic.com/*",
+    "https://api.openai.com/*",
+    "https://api.groq.com/*",
+    "https://openrouter.ai/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -26,6 +30,7 @@
         "https://kamaleon69.github.io/mi-estudio/*"
       ],
       "js": [
+        "ai-providers.js",
         "bridge.js"
       ],
       "run_at": "document_start"
@@ -35,8 +40,20 @@
         "https://*.electude.eu/*"
       ],
       "js": [
+        "ai-providers.js",
         "electude-core.js",
+        "electude-visual.js",
+        "diagnostics.js",
         "electude.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://classroom.google.com/*"
+      ],
+      "js": [
+        "classroom-draft.js"
       ],
       "run_at": "document_idle"
     }
@@ -52,5 +69,13 @@
   },
   "optional_host_permissions": [
     "<all_urls>"
+  ],
+  "options_ui": {
+    "page": "estado.html",
+    "open_in_tab": true
+  },
+  "homepage_url": "https://kamaleon69.github.io/mi-estudio/",
+  "optional_permissions": [
+    "clipboardWrite"
   ]
 }

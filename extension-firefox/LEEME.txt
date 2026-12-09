@@ -9,12 +9,16 @@ Zen y Firefox solo instalan de forma permanente extensiones firmadas por Mozilla
 Probar sin firmar (temporal, se borra al cerrar): about:debugging#/runtime/this-firefox -> «Cargar complemento temporal...» -> manifest.json.
 
 
-Electude · versión 1.9.1
-1. Abre Mi Estudio con tu clave de Gemini o Claude guardada para sincronizarla.
-2. En Electude abre el panel 💡. Autocompletar viene en OFF.
-3. Activa «Autocompletar: ON»: se selecciona Preciso y se deshabilita Rápido. Al terminar la espera, hace clic en la respuesta de Electude. Si falla Preciso, no se rellena con una respuesta rápida.
-4. Cambia Mínimo y Máximo; el valor inicial es 7–15 segundos. Puedes poner 0–3600 s, decimales, o el mismo valor en ambos para una espera fija.
-5. La espera empieza al llegar la respuesta final de la IA. Puedes Cancelar o apagarlo durante la cuenta atrás.
-6. Revisa lo rellenado y pulsa tú Comprovar. Los dibujos y arrastres se responden manualmente.
+Electude · versión 1.12.0
+1. Abre el panel 💡. Elige API o Configurar / descargar IA local.
+2. Autocompletar viene en OFF. Puede utilizar Preciso o Rápido; en Rápido también funciona con la IA local seleccionada.
+3. Mínimo y Máximo: 7–15 segundos por defecto. Intervalo editable 0–3600 s, con decimales o espera fija. Empieza al recibir la respuesta.
+4. Cierto/falso: se incluye la pregunta común, se exige cita de la teoría y confianza por fila. Si falta apoyo, no se autocompleta. Se confirma el botón seleccionado.
+5. Revisa lo rellenado y pulsa tú Comprovar. Los dibujos y arrastres son manuales. Pasar solo espera 0,50 s tras detectar una corrección totalmente correcta.
+6. Para Ollama: instala y abre el programa, Conectar → Descargar modelo → Probar → Usar en Electude · Rápido. Mantén Ollama abierto. Para Nano: Chrome compatible y su pestaña de IA local abierta.
+7. Si falla la IA local, se muestra el motivo. No se cambia silenciosamente a una API.
 
-Actualizar: sustituye los archivos, recarga la extensión y recarga Mi Estudio y Electude. En Firefox/Zen debes volver a firmar el ZIP para una instalación permanente.
+Actualizar: reemplaza los archivos, recarga la extensión y recarga Mi Estudio y Electude. El panel debe mostrar v1.12.0. Firefox/Zen necesita un XPI firmado para conservar la instalación.
+En la web, Ajustes → i Cómo instalarla incluye cinco ilustraciones ampliables para Chrome/Edge y Firefox/Zen.
+Las preguntas completadas o corregidas no se vuelven a analizar. La evidencia y los botones se validan; no se garantiza que el modelo deduzca siempre la respuesta técnica correcta.
+El ayudante integrado de Electude requiere ordenador. En móvil puedes consultar capturas en el chat de Mi Estudio.

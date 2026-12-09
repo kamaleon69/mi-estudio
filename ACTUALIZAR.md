@@ -1,8 +1,12 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.09.2**
+Web **2026.12.09.3** · Extensión **2.3.6**
 
 ## Conectar OneDrive y Outlook
+
+Con la extensión **2.3.6**, abre la pestaña **Microsoft** y pulsa **Sincronizar con extensión**. Usa las pestañas de OneDrive y Outlook de esa ventana. Si necesitas iniciar sesión, hazlo en las páginas oficiales, abre **Mis archivos** y **Bandeja de entrada**, y vuelve a pulsar el botón. Se importan hasta 25 elementos de cada lista visible, incluidos nombres de archivos y asuntos de mensajes. Este modo funciona con tu sesión del navegador y puedes usarlo sin configurar Microsoft Entra.
+
+### Conexión mediante Microsoft Entra
 
 Si la cuenta del centro muestra «Sin acceso» en Entra, solicita a informática que registre la aplicación y revise el consentimiento para esa cuenta. En **Microsoft** tienes los datos para enviarles y accesos que abren OneDrive y Outlook en sus páginas oficiales.
 

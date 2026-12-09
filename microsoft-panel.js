@@ -7,6 +7,7 @@
   const form = $('msConnectForm'), connect = $('msConnect'), setup = $('msSetup');
   const input = $('msClientId'), status = $('msStatus'), data = $('msServices');
   const account = $('msAccount'), disconnect = $('msDisconnect'), refresh = $('msRefresh');
+  const extensionSync = $('msExtensionSync'), extensionHelp = $('msExtensionHelp'), oauth = $('msOAuth');
   const nav = document.querySelector('nav [data-tab="microsoft"]');
   $('msCallbackUri').textContent = api.callbackUrl(location.href);
   let storage;
@@ -22,18 +23,17 @@
   };
   const up = $('msUp'), trail = $('msPath');
   let folders = [], session = null, accountRevision = 0;
+  let extensionAvailable = false, extensionMode = false, pending = null, syncTimer = null;
   const getSession = () => storage ? api.getSession(storage) : null;
   const notify = message => { status.textContent = message; };
 
   function showConnection() {
-    const connected = !!session;
-    form.hidden = connected;
+    const connected = !!session || extensionMode;
+    oauth.hidden = connected;
     disconnect.hidden = refresh.hidden = account.hidden = data.hidden = !connected;
   }
 
-  function clear(message) {
-    if(storage) api.disconnect(storage);
-    session = null;
+  function resetResults() {
     accountRevision++;
     folders = [];
     for (const section of Object.values(sections)) {
@@ -41,6 +41,14 @@
       section.more.hidden = true; section.status.textContent = '';
     }
     account.textContent = '';
+  }
+
+  function clear(message) {
+    if(storage) api.disconnect(storage);
+    session = null;
+    extensionMode = false;
+    endExtensionRequest();
+    resetResults();
     showConnection();
     notify(message);
   }
@@ -126,6 +134,7 @@
   }
 
   function openPanel(force = false) {
+    if (extensionMode) return;
     const current = getSession();
     if (!current) {
       if (session) clear('La sesión de Microsoft ha caducado. Vuelve a conectar la cuenta.');
@@ -136,6 +145,7 @@
     if (session?.token !== current.token) folders = [];
     session = current;
     showConnection();
+    $('msMailLabel').textContent = 'Bandeja de entrada';
     notify('');
     account.textContent = 'Cuenta Microsoft conectada';
     const revision = ++accountRevision;
@@ -148,6 +158,68 @@
     load('drive');
     load('mail');
   }
+
+  function endExtensionRequest() {
+    clearTimeout(syncTimer);
+    pending = null;
+    extensionSync.disabled = false;
+  }
+
+  function startExtensionSync() {
+    if (pending) return;
+    if (!extensionAvailable) {
+      extensionHelp.hidden = false;
+      notify('Instala o actualiza la extensión de Mi Estudio a la versión 2.3.6 o posterior y recarga esta página.');
+      return;
+    }
+    if (!globalThis.crypto?.randomUUID) {
+      notify('Abre Mi Estudio por HTTPS para sincronizar con la extensión.');
+      return;
+    }
+    extensionHelp.hidden = true;
+    pending = crypto.randomUUID();
+    extensionSync.disabled = true;
+    notify('Leyendo OneDrive y Outlook en esta ventana…');
+    window.postMessage({type:'MS_EXT_MICROSOFT_SYNC', request:pending}, location.origin);
+    syncTimer = setTimeout(() => {
+      endExtensionRequest();
+      notify('La extensión no respondió. Abre OneDrive y Outlook en esta ventana y vuelve a sincronizar.');
+    }, 16_000);
+  }
+
+  window.addEventListener('message', event => {
+    if (event.source !== window || event.origin !== location.origin) return;
+    const msg = event.data;
+    if (msg?.type === 'MS_EXT_HERE' && msg.microsoftSync === true) {
+      extensionAvailable = true;
+      extensionHelp.hidden = true;
+      return;
+    }
+    if (msg?.type !== 'MS_EXT_MICROSOFT_RESULT' || !pending || msg.request !== pending) return;
+    endExtensionRequest();
+    if (msg.error) { notify(msg.error); return; }
+    resetResults();
+    session = null;
+    extensionMode = true;
+    up.hidden = true;
+    trail.textContent = 'Archivos visibles';
+    $('msMailLabel').textContent = 'Asuntos visibles en Outlook';
+    account.textContent = 'Sincronización con la extensión';
+    showConnection();
+    let loaded = 0;
+    for (const [service,section] of Object.entries(sections)) {
+      const result = msg[service];
+      if (Array.isArray(result?.items)) {
+        section.list.append(...result.items.filter(item => item && typeof item === 'object').slice(0,25).map(item => row(service,item)));
+        section.status.textContent = section.list.children.length ? '' : 'La lista visible está vacía.';
+        loaded++;
+      } else {
+        section.status.textContent = result?.error || 'No se pudo leer este servicio.';
+      }
+    }
+    notify(loaded === 2 ? 'Listas sincronizadas.' : loaded === 1 ? 'Se sincronizó un servicio. Revisa el aviso del otro.' : 'Abre tus sesiones de Microsoft y vuelve a sincronizar.');
+  });
+  window.postMessage({type:'MS_EXT_PING'}, location.origin);
 
   form.onsubmit = async event => {
     event.preventDefault();
@@ -170,8 +242,9 @@
     }
   };
   window.addEventListener('pageshow', () => { connect.disabled = false; });
-  disconnect.onclick = () => clear('Cuenta desconectada de Mi Estudio.');
-  refresh.onclick = () => openPanel(true);
+  disconnect.onclick = () => clear(extensionMode ? 'Listas de Microsoft borradas de esta pestaña.' : 'Cuenta desconectada de Mi Estudio.');
+  refresh.onclick = () => extensionMode ? startExtensionSync() : openPanel(true);
+  extensionSync.onclick = startExtensionSync;
   up.onclick = () => { folders.pop(); load('drive'); };
   sections.drive.more.onclick = () => load('drive', true);
   sections.mail.more.onclick = () => load('mail', true);
