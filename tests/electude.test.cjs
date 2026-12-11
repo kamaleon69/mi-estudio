@@ -372,7 +372,7 @@ test('los dos paquetes cargan el núcleo antes del panel y conservan el mismo c�
   for(const browser of ['chrome', 'firefox']){
     const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../extension-' + browser + '/manifest.json')));
     assert.deepEqual(manifest.content_scripts[1].js, ['ai-providers.js', 'electude-core.js', 'electude-visual.js', 'diagnostics.js', 'electude.js']);
-    assert.equal(manifest.version, '2.3.7');
+    assert.equal(manifest.version, '2.3.8');
   }
   for(const filename of ['electude.js', 'electude-core.js', 'electude-visual.js', 'local-ai-core.js', 'local-ai.js', 'local-ai.html', 'local-ai.css', 'ollama.js', 'ai-providers.js', 'bridge.js', 'background.js']) assert.equal(fs.readFileSync(path.join(__dirname, '../extension-chrome', filename), 'utf8'), fs.readFileSync(path.join(__dirname, '../extension-firefox', filename), 'utf8'));
 });
@@ -776,6 +776,31 @@ test('la pareja visual tiene prioridad sobre un inventario incompleto de opcione
  assert.equal(context.questionType({...registry,drawing:true},paired),'drawing');
  assert.equal(context.questionType(registry,[]),'choice');
  assert.equal(context.verifiedScreenRows(registry,[{id:'S1'}]).length,0);
+});
+
+test('cuatro parejas de verdadero y falso reemplazan la lista de opción única y se marcan por fila',()=>{
+ const Visual=require('../extension-chrome/electude-visual.js');
+ const out={innerHTML:'',insertAdjacentHTML(_position,html){this.innerHTML+=html;}}, marks=[];
+ const context=vm.createContext({Core:C,Visual,out,fab:{},lastAttempt:null,answeredSig:'',
+  current:()=>true,clearMarks(){},reportTrace:{add(){}},queueFill(){},esc:String,
+  paintScreenshotSelections:picks=>{marks.push(...picks);return picks.length;},recordError:(_stage,error)=>{throw error;}});
+ vm.runInContext(contentFunction('  function visualOrder(','  let curBox = '),context);
+ const viewport={width:1000,height:1000};
+ const theory='El amperímetro mide la corriente. El voltímetro mide la tensión. La lámpara está apagada. El fusible está intacto.';
+ const texts=['El amperímetro mide la corriente.','El voltímetro mide la tensión.','La lámpara está encendida.','El fusible está roto.'];
+ const observed=[140,180,220,260].map((y,i)=>({id:`S${i+1}`,control:{x:50,y,width:20,height:20},yes:{x:80,y,width:20,height:20}}));
+ const registry={choices:texts.map((text,i)=>({id:`O${i+1}`,text})),vfs:[],fields:[]};
+ const layout=context.readQuizLayout(registry,observed,[],viewport);
+ assert.equal(layout.mode,'vf');
+ const vfContext={theory,rows:texts.map((text,i)=>({id:`V${i+1}`,screenId:observed[i].id,text}))};
+ const result=theory.match(/[^.]+\./g).map((quote,i)=>{
+  const id=`[V${i+1}]`;
+  return `VF: ${id} => ${i<2?'V':'F'} | La lección describe el estado o función.\nAPOYO: ${id} => ${quote.trim()}\nCONFIANZA: ${id} => ALTA`;
+ }).join('\n');
+ context.render({text:result},{...layout,questionType:'vf',vfContext,viewport,
+  registry:{choices:[],vfs:[],fields:[]},shot:{dataUrl:'capture',screenRows:layout.screenRows}});
+ assert.deepEqual(marks.map(({row,truth})=>[row.id,truth]),[['S1',true],['S2',true],['S3',false],['S4',false]]);
+ assert.equal((out.innerHTML.match(/scope="row"/g)||[]).length,4);
 });
 
 test('Resultado de dibujo presenta la captura limpia y los mismos números que Electude',()=>{

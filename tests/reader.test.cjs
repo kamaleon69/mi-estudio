@@ -6,7 +6,7 @@ const rect=(top=20,left=20,width=300,height=30)=>({top,left,width,height,right:l
 function geometry(){
  const win={innerWidth:1000,innerHeight:600,frameElement:null,getComputedStyle:el=>el.css},doc={defaultView:win},context=vm.createContext({window:win});
  function element({top=20,left=20,width=300,height=30,css={},parent=null,attrs={},document=doc}={}){return{ownerDocument:document,parentElement:parent,css:{display:'block',visibility:'visible',opacity:'1',overflow:'visible',overflowX:'visible',overflowY:'visible',...css},getBoundingClientRect:()=>rect(top,left,width,height),getAttribute:name=>attrs[name]??null,getRootNode:()=>document};}
- vm.runInContext(block('  function shown(','  function visibleText('),context);
+ vm.runInContext(block('  function shown(','  function visibleText(')+'\n'+block('  const isIconish =','  function rowIcons('),context);
  return{context,element,doc,win,readable:el=>context.readable(el),shown:el=>context.shown(el)};
 }
 test('la lectura conserva controles debajo del pliegue sin considerarlos visibles para un clic',()=>{
@@ -16,6 +16,12 @@ test('la lectura descarta hidden, aria-hidden, opacidad cero y paneles desplazad
  const g=geometry();for(const css of [{display:'none'},{visibility:'hidden'},{opacity:'0'}])assert.equal(g.readable(g.element({parent:g.element({css})})),false);
  assert.equal(g.readable(g.element({attrs:{'aria-hidden':'true'}})),false);assert.equal(g.readable(g.element({left:1100})),false);
  const clip=g.element({left:20,width:300,css:{overflowX:'hidden'}});assert.equal(g.readable(g.element({left:400,parent:clip})),false);
+});
+test('la geometría puede leer un icono de cierto o falso aunque esté oculto para lectores de pantalla',()=>{
+ const g=geometry(),icon=g.element({width:22,height:22,attrs:{'aria-hidden':'true'}});
+ assert.equal(g.readable(icon),false);
+ assert.equal(g.context.readable(icon,true),true);
+ assert.equal(g.context.readable(g.element({width:22,height:22,parent:g.element({css:{display:'none'}})}),true),false);
 });
 test('un carrusel recortado verticalmente no se mezcla con la pregunta activa',()=>{
  const g=geometry(),clip=g.element({height:300,css:{overflowY:'hidden'}});assert.equal(g.readable(g.element({top:700,parent:clip})),false);

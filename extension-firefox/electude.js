@@ -153,14 +153,15 @@
     return true;
   }
   // Incluye texto desplazado verticalmente, pero no paneles ocultos ni diapositivas laterales.
-  function readable(el){
+  function readable(el, decorative=false){
     if(!el || !el.getBoundingClientRect) return false;
     const win = el.ownerDocument.defaultView || window, r = el.getBoundingClientRect();
     if(r.width < 1 || r.height < 1 || r.right <= 0 || r.left >= win.innerWidth) return false;
     try{if(win.frameElement&&!readable(win.frameElement))return false;}catch{return false;}
     for(let n = el; n; n = n.parentElement || n.getRootNode?.().host){
       const css = win.getComputedStyle(n);
-      if(n.hidden || n.getAttribute('aria-hidden') === 'true' || css.display === 'none' || css.visibility === 'hidden' || css.opacity !== '' && css.opacity !== undefined && Number(css.opacity) === 0) return false;
+      const ariaHidden=n.getAttribute('aria-hidden')==='true'&&(decorative!==true||!isIconish(n));
+      if(n.hidden || ariaHidden || css.display === 'none' || css.visibility === 'hidden' || css.opacity !== '' && css.opacity !== undefined && Number(css.opacity) === 0) return false;
       if(n !== el && /hidden|clip|scroll|auto/.test(css.overflowX)){
         const clip = n.getBoundingClientRect(); if(r.right <= clip.left || r.left >= clip.right) return false;
       }
@@ -658,7 +659,7 @@
   // filas con dos botones (✗ y ✓): son preguntas de «cert o fals» para CADA fila, puede haber varias correctas
   const isIconish = el => { if(!el.getBoundingClientRect) return false; const r = el.getBoundingClientRect(); return r.width >= 10 && r.height >= 10 && r.width <= 50 && r.height <= 50 && Math.abs(r.width - r.height) < 14 && (el.innerText || el.textContent || '').trim().length <= 2; };
   function rowIcons(row){
-    const all = [...row.querySelectorAll('*')].filter(x => isIconish(x) && readable(x));
+    const all = [...row.querySelectorAll('*')].filter(x => isIconish(x) && readable(x,true));
     const top = all.filter(x => !all.some(y => y !== x && y.contains(x)));
     // solo los que están a la izquierda del texto (o en línea con él)
     return top.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
@@ -707,7 +708,7 @@
       }
     }
     for(const d of docs()) for(const ic of rootOf(d).querySelectorAll('*')){
-      if(!isIconish(ic) || !readable(ic) || (ic.closest && ic.closest('#__msElecHost,#__msElecPins'))) continue;
+      if(!isIconish(ic) || !readable(ic,true) || (ic.closest && ic.closest('#__msElecHost,#__msElecPins'))) continue;
       const row=pairedIconRow(ic,checked);
       if(row)rows.add(row);
     }
@@ -1217,6 +1218,14 @@
     if(paired&&rows.length>registry.vfs.length)return rows;
     return [];
   }
+  function readQuizLayout(registry, observed, statements, viewport){
+    const paired=observed.filter(row=>row.yes);
+    const combined=Visual.mergeVFRows(paired,statements,viewport);
+    if(combined.length>registry.vfs.length)return {vfLayout:combined,screenRows:paired,mode:'vf'};
+    if(registry.vfs.length)return {vfLayout:null,screenRows:[],mode:null};
+    const screenRows=verifiedScreenRows(registry,observed);
+    return {vfLayout:null,screenRows,mode:screenRows.length?'choice':null};
+  }
   function questionType(registry, rows){
     if(registry.drawing)return 'drawing';
     if(registry.vfs.length||rows[0]?.yes)return 'vf';
@@ -1494,13 +1503,10 @@
       if(!current(ctx)) return;
       ctx.hotspots = drawing ? bindHotspotAnchors(shot?.hotspots||[],drawing) : [];
       const observed=shot?.dataUrl?shot.screenRows||[]:[];
-      const paired=observed.length&&observed.every(row=>row.yes)?observed:[];
-      const combined=Visual.mergeVFRows(paired,statements,ctx.viewport);
-      if(combined.length>registry.vfs.length)ctx.vfLayout=combined;
-      const screenRows=ctx.vfLayout?paired:verifiedScreenRows(registry,observed);
+      const {vfLayout,screenRows,mode:screenMode}=readQuizLayout(registry,observed,statements,ctx.viewport);
+      ctx.vfLayout=vfLayout;
       let img = requiresVision||screenRows.length||!hasControls ? shot?.dataUrl||null : null;
       ctx.shot=shot?{...shot,screenRows}:null;
-      const screenMode=ctx.vfLayout?'vf':screenRows.length?'choice':null;
       if(screenMode){
         manualQuiz=manualQuiz||Core.visibleQuiz(question)||Core.visibleQuiz(pageText());
         ctx.registry={choices:[],vfs:[],fields:[]};
@@ -1543,7 +1549,7 @@
       const ptxt = dragMode ? pageText() : packet ? packet.text : manualPrompt + registryPrompt(ctx.registry) + state + hotspotPrompt + pageText();
       if(lastAttempt?.ctx===ctx)lastAttempt.prompt=ptxt;
       const identity = Providers.fingerprint(JSON.stringify(Providers.cleanKeys(settings.ai || {})) + JSON.stringify({local:localOn&&useMode==='fast',...localConfig}));
-      const key = (dragMode ? 'drag1_' : ctx.vfContext ? 'vf9_' : 'q9_') + hash(identity + '|' + location.href + '|' + ptxt + '|' + useMode + '|' + requirePrecise + '|' + (img ? hash(img) : 'text'));
+      const key = (dragMode ? 'drag1_' : ctx.vfContext ? 'vf10_' : 'q10_') + hash(identity + '|' + location.href + '|' + ptxt + '|' + useMode + '|' + requirePrecise + '|' + (img ? hash(img) : 'text'));
       if(force !== true){ const c = await cacheGet(key); if(c){ render({...c, cached: true}, ctx); return; } }
       if(!current(ctx)) return;
       const useLocal=localOn&&useMode==='fast',t0=Date.now();

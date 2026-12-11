@@ -65,7 +65,19 @@
       return lo>=178&&hi-lo<=12?lo:0;
     };
     const angles=Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);
+    const corners=[[-1,-1],[-1,1],[1,-1],[1,1]];
     const ringScore=(x,y,w,h,pixels=dark)=>angles.filter(([cx,cy])=>[.89,.96,1.03].some(f=>pixels[pixel(x+cx*w*.5*f,y+cy*h*.5*f)]>0)).length;
+    const movedRing=(ring,x,y)=>({...ring,x,y,left:x-(ring.w-1)/2,top:y-(ring.h-1)/2});
+    const contrastRing=(x,y,{w,h})=>{
+      if(x-w/2<2||y-h/2<2||x+w/2>width-3||y+h/2>height-3)return 0;
+      const shades=corners.map(([dx,dy])=>gray(x+dx*w*.58,y+dy*h*.58)).filter(Boolean);
+      if(shades.length<3)return 0;
+      const limit=Math.min(...shades)*10-280;
+      return angles.filter(([dx,dy])=>[.82,.9,.98,1.06].some(radius=>{
+        const p=pixel(x+dx*w*.5*radius,y+dy*h*.5*radius)*4;
+        return data[p]*3+data[p+1]*6+data[p+2]<limit;
+      })).length;
+    };
     for(let i=0;i<dark.length;i++){
       if(dark[i]!==1)continue;
       const queue=[i];dark[i]=2;
@@ -82,9 +94,9 @@
       const w=right-left+1,h=bottom-top+1,x=(left+right)/2,y=(top+bottom)/2;
       if(w<13*scale||h<13*scale||w>32*scale||h>32*scale||Math.abs(w-h)>Math.min(w,h)*.22||left<4||right+4>=width||top<4||bottom+4>=height)continue;
       const border=ringScore(x,y,w,h);
-      const corners=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([dx,dy])=>gray(x+dx*w*.54,y+dy*h*.54));
-      if(border<12||corners.filter(Boolean).length<3)continue;
-      rings.push({x,y,w,h,left,top,shade:corners.filter(Boolean).sort((a,b)=>b-a)[0]});
+      const shades=corners.map(([dx,dy])=>gray(x+dx*w*.54,y+dy*h*.54)).filter(Boolean);
+      if(border<12||shades.length<3)continue;
+      rings.push({x,y,w,h,left,top,shade:Math.max(...shades)});
     }
     const columns=[];
     for(const ring of rings.sort((a,b)=>a.y-b.y||a.x-b.x)){
@@ -102,7 +114,37 @@
     const scoped=bestMatch?weights.filter(item=>item.matched===bestMatch).map(item=>item.group):groups;
     const inActivity=activity?scoped.filter(({column})=>column.some(ring=>inside({x:ring.x/width*1000,y:ring.y/height*1000},activity))):[];
     const source=inActivity.length?inActivity:scoped;
-    const pairs=source.filter(group=>group.twins.filter(Boolean).length>=2);
+    let pairs=source.filter(group=>group.twins.filter(Boolean).length>=2);
+    if(!pairs.length){
+      // Si un icono tiene menos contraste o está unido al texto, no siempre es un
+      // componente aislado. Busca el segundo borde en la misma posición en varias filas.
+      const recovered=[];
+      for(const {column} of source){
+        const step=Math.max(1,scale), {w}=column[0];
+        let best=null, conflicting=false;
+        for(const direction of [-1,1])for(let gap=w*.94;gap<=w*1.7;gap+=step){
+          const matches=column.map(ring=>{
+            const x=ring.x+gap*direction;
+            const options=[ring.y,ring.y-step,ring.y+step].map(y=>({y,score:contrastRing(x,y,ring)}));
+            const fit=options.reduce((a,b)=>a.score>=b.score?a:b);
+            return {ring:movedRing(ring,x,fit.y),score:fit.score};
+          });
+          const count=matches.filter(item=>item.score>=13).length;
+          if(count<Math.max(2,Math.ceil(column.length*.6)))continue;
+          const strength=matches.reduce((sum,item)=>sum+item.score,0);
+          if(!best||count>best.count||count===best.count&&strength>best.strength){
+            conflicting=Boolean(best&&count===best.count&&strength-best.strength<=2&&direction!==best.direction);
+            best={matches,count,strength,direction};
+          }else if(count===best.count&&best.strength-strength<=2&&direction!==best.direction)conflicting=true;
+        }
+        if(!best||conflicting)continue;
+        const other=best.matches.map(item=>item.ring);
+        const [left,right]=best.direction===1?[column,other]:[other,column];
+        if(recovered.some(group=>Math.abs(group.column[0].x-left[0].x)<=4*scale&&Math.abs(group.column[0].y-left[0].y)<=4*scale))continue;
+        recovered.push({column:left,twins:right});
+      }
+      pairs=recovered;
+    }
     const preferred=pairs.length?pairs:source.filter(group=>!source.some(other=>other!==group&&group.column.every(ring=>other.twins.includes(ring))));
     if(preferred.length!==1)return [];
     const {column,twins}=preferred[0];
@@ -113,25 +155,25 @@
     if(paired){
       const template=column[twins.indexOf(pairTemplate)];
       const first=Math.max(template.h, column[0].y-96*scale), last=Math.min(height-template.h,column.at(-1).y+96*scale);
-      const recover=(base,y)=>({x:base.x,y,w:base.w,h:base.h,left:base.x-base.w/2,top:y-base.h/2});
+      const recover=(base,y)=>movedRing(base,base.x,y);
       const recoveredScore=(base,y)=>{
         const clearCorners=[[-1,-1],[-1,1],[1,-1],[1,1]].filter(([dx,dy])=>!ink[pixel(base.x+dx*base.w*.56,y+dy*base.h*.56)]).length;
         return clearCorners>=2?ringScore(base.x,y,base.w,base.h,ink):0;
       };
-      rows=rows.map(([ring,twin])=>[ring,twin||(
-        recoveredScore(pairTemplate,ring.y)>=13?recover(pairTemplate,ring.y):null)]);
+      rows=rows.map(([ring,twin])=>[ring,twin||movedRing(pairTemplate,ring.x+pairTemplate.x-template.x,ring.y)]);
       for(let y=Math.ceil(first);y<=last;y++){
         if(rows.some(([ring])=>Math.abs(ring.y-y)<template.h*1.15))continue;
         const inBox=bestMatch||!inActivity.length||inside({x:template.x/width*1000,y:y/height*1000},activity);
         if(!inBox)continue;
-        const score=offset=>Math.min(recoveredScore(template,y+offset),recoveredScore(pairTemplate,y+offset));
+        const score=offset=>Math.min(...[template,pairTemplate].map(ring=>Math.max(
+          recoveredScore(ring,y+offset),contrastRing(ring.x,y+offset,ring))));
         if(score(0)<14)continue;
         const offsets=[0,1,2,3,4].filter(offset=>y+offset<=last);
         const best=offsets.reduce((a,b)=>score(b)>score(a)?b:a,0);
         const center=y+best;
         rows.push([recover(template,center),recover(pairTemplate,center)]);
       }
-      rows=rows.filter(([,twin])=>twin).sort(([a],[b])=>a.y-b.y);
+      rows.sort(([a],[b])=>a.y-b.y);
     }
     const normalized=(left,top,w,h)=>({x:left/width*1000,y:top/height*1000,width:w/width*1000,height:h/height*1000});
     let vfRight=width-3;
@@ -180,8 +222,8 @@
           const [a,b]=statement.controls;
           return Math.abs((left.x+left.width/2)*viewport.width/1000-a.x)<=9&&Math.abs((right.x+right.width/2)*viewport.width/1000-b.x)<=9&&Math.abs(entry.y-a.y)<=8;
         }
-        const x=left.x*viewport.width/1000;
-        return x>=rect.left-30&&x<=rect.left+rect.width&&entry.y>=rect.top-3&&entry.y<=rect.top+rect.height+3;
+        const x=left.x*viewport.width/1000, end=right?(right.x+right.width)*viewport.width/1000:x;
+        return end>=rect.left-12&&x<=rect.left+rect.width&&entry.y>=rect.top-3&&entry.y<=rect.top+rect.height+3;
       });
       if(matching.length===1){matching[0].statement=statement;continue;}
       if(!matching.length)entries.push({id:statement.id,y:rect.top+Math.min(rect.height/2,14),statement});

@@ -90,6 +90,30 @@ test('empareja los controles de cierto y falso y descarta contradicciones',()=>{
   assert.ok(rows.every((row,index)=>!rows[index+1]||row.row.y+row.row.height<=rows[index+1].row.y));
   assert.deepEqual(V.screenSelections('MARCA: S1 => V\nMARCA: S2 => F\nMARCA: S2 => V\nMARCA: S3 => F',rows).map(({row,truth})=>[row.id,truth]),[['S1',true],['S3',false]]);
 });
+test('el segundo círculo puede tener menos contraste en las cuatro filas',()=>{
+  for(const lightColumn of [390,415]){
+    const image=quizImage([390,415]);
+    for(let y=200;y<360;y++)for(let x=lightColumn-11;x<=lightColumn+11;x++){
+      const p=(y*image.width+x)*4;
+      if(image.data[p]===34)image.data.fill(151,p,p+3);
+    }
+    const rows=V.quizRows(image,image,{x:420,y:180,width:570,height:660});
+    assert.deepEqual(rows.map(row=>row.id),['S1','S2','S3','S4']);
+    assert.ok(rows.every(row=>row.yes&&row.control.x<row.yes.x));
+    assert.deepEqual(V.screenSelections('VF: [S1] => V\nVF: [S2] => V\nVF: [S3] => F\nVF: [S4] => F',rows).map(entry=>entry.truth),[true,true,false,false]);
+  }
+});
+test('los controles unidos al texto se emparejan por su contorno y no por su componente aislado',()=>{
+  const image=quizImage([390,415]);
+  for(const y of [220,260,300,340]){
+    for(let x=426;x<490;x++){
+      const p=(y*image.width+x)*4;
+      image.data.fill(34,p,p+3);
+    }
+  }
+  assert.ok(V.quizRows(image,image).every((row,index,rows)=>rows.length===4&&row.yes));
+  assert.equal(V.quizRows(image,image).length,4);
+});
 
 test('las posiciones conocidas eligen el cuestionario si la captura muestra dos grupos',()=>{
   const image=quizImage([390,415,600,625]);
@@ -114,6 +138,13 @@ test('los centros de los dos botones evitan duplicar una fila cuyo texto queda a
   const rows=V.mergeVFRows(screen,statements,{width:840,height:540});
   assert.equal(rows.length,3);
   assert.deepEqual(rows.map(row=>row.statement.id),['V1','V2','V3']);
+});
+test('una afirmación DOM sin botones reconocidos se une a la pareja junto a su texto',()=>{
+  const screen=V.quizRows(quizImage([390,415]),{width:840,height:540});
+  const statements=[220,260,300,340].map((y,i)=>({id:`V${i+1}`,text:`Fila ${y}`,rect:{left:432,top:y-12,width:300,height:24}}));
+  const rows=V.mergeVFRows(screen,statements,{width:840,height:540});
+  assert.equal(rows.length,4);
+  assert.deepEqual(rows.map(row=>row.statement.id),['V1','V2','V3','V4']);
 });
 
 test('la comparación descarta fotogramas iguales o cambios menores de compresión',()=>{
