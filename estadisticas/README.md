@@ -2,13 +2,20 @@
 
 El panel muestra las visitas aceptadas, las conexiones distintas por día y las redes IPv4 /24 o IPv6 /48 más frecuentes. La IP completa se usa en memoria para deduplicar mediante HMAC diario. Solo se guardan el hash, la red truncada, el día y el contador. Una tarea diaria borra los registros de más de 30 días. El navegador pide permiso desde Ajustes y respeta GPC y DNT.
 
-1. En tu cuenta de Cloudflare, crea una base D1 llamada `mi-estudio-estadisticas` y copia su ID a `wrangler.toml`.
-2. En esta carpeta aplica el esquema con `npx wrangler d1 execute mi-estudio-estadisticas --remote --file=schema.sql` y despliega con `npx wrangler deploy`.
-3. Configura `ADMIN_PASSWORD` con el código elegido mediante `npx wrangler secret put ADMIN_PASSWORD`. Genera un valor aleatorio distinto de al menos 32 caracteres para cada uno de los secretos `ADMIN_SESSION_SECRET` y `VISITOR_SECRET`. Guárdalos con `npx wrangler secret put ADMIN_SESSION_SECRET` y `npx wrangler secret put VISITOR_SECRET`. El código distingue mayúsculas de minúsculas.
-4. En `analytics-config.json`, indica la URL HTTPS raíz del Worker. Eso muestra la opción de compartir estadísticas. Mientras ese valor esté vacío, la web no envía visitas.
-5. Mantén pulsado el logo de Mi Estudio durante cinco segundos. Introduce el código en el formulario del Worker. La sesión dura ocho horas y el formulario limita los intentos a cinco por red cada quince minutos. **Cerrar sesión** elimina la sesión del navegador. Cambiar cualquiera de los dos secretos de administración invalida las sesiones existentes.
+## Publicar desde GitHub
 
-[Configurar D1](https://developers.cloudflare.com/d1/worker-api/d1-database/) · [Secretos de Workers](https://developers.cloudflare.com/workers/configuration/secrets/)
+1. En Cloudflare, copia el ID de tu cuenta y genera un token de API para esa cuenta con los permisos **Workers Scripts: Edit** y **D1: Edit**.
+2. En **Settings → Secrets and variables → Actions**, crea la variable `CLOUDFLARE_ACCOUNT_ID` y los secretos `CLOUDFLARE_API_TOKEN` y `MI_ESTUDIO_ADMIN_CODE`. El último guarda el código que usarás para entrar, de 12 a 128 caracteres.
+3. En **Actions → Publicar administración**, pulsa **Run workflow** en `main`. El flujo reutiliza o crea la base D1, aplica el esquema y comprueba la página de acceso. En el resumen del flujo aparece la dirección HTTPS del Worker.
+4. Pon esa dirección en `serviceUrl` dentro de `analytics-config.json` en la rama `main`. Cuando se publique la web, mantén pulsado el logo durante cinco segundos para entrar.
+
+[Crear el token](https://dash.cloudflare.com/profile/api-tokens) · [Configurar GitHub Actions](https://github.com/kamaleon69/mi-estudio/settings/secrets/actions) · [Abrir Publicar administración](https://github.com/kamaleon69/mi-estudio/actions/workflows/desplegar-administracion.yml)
+
+### Publicar desde un ordenador
+
+Desde el repositorio, ejecuta `npx wrangler login` y después `bash estadisticas/desplegar.sh`. Necesitas Node.js, Python 3, jq y curl. El script pide el código de administrador en la terminal y muestra la dirección cuando acaba. Introduce esa dirección en `analytics-config.json` con el paso anterior.
+
+El código distingue mayúsculas de minúsculas. La sesión dura ocho horas y el formulario limita los intentos a cinco por red cada quince minutos. **Cerrar sesión** elimina la sesión del navegador. Cambiar cualquiera de los dos secretos de administración invalida las sesiones existentes.
 
 ## Configurar donaciones
 

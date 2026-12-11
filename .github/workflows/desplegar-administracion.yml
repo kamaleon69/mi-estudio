@@ -1,0 +1,38 @@
+name: Publicar administración
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mi-estudio-administracion
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Preparar Wrangler
+        run: npm install --prefix "$RUNNER_TEMP/mi-estudio-wrangler" --no-save --no-audit --no-fund wrangler@4.173.1
+      - name: Publicar y comprobar el acceso
+        working-directory: estadisticas
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          MI_ESTUDIO_ADMIN_CODE: ${{ secrets.MI_ESTUDIO_ADMIN_CODE }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$MI_ESTUDIO_ADMIN_CODE" ]]; then
+            printf '%s\n' 'Añade la variable CLOUDFLARE_ACCOUNT_ID y los secretos CLOUDFLARE_API_TOKEN y MI_ESTUDIO_ADMIN_CODE en Settings → Secrets and variables → Actions.' >&2
+            exit 1
+          fi
+          MI_ESTUDIO_WRANGLER_BIN="$RUNNER_TEMP/mi-estudio-wrangler/node_modules/.bin/wrangler" bash desplegar.sh
