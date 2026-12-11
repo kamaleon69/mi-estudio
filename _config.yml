@@ -1,0 +1,9 @@
+exclude:
+  - estadisticas
+  - tests
+  - tools
+  - extension-chrome
+  - extension-firefox
+  - notificaciones/worker.mjs
+  - notificaciones/webpush.mjs
+  - notificaciones/wrangler.toml

@@ -1,3 +1,4 @@
+import {adminReady,allowLoginAttempt,beginSession,checkCode,expireSession,hasSession,loginPeriod,validPostOrigin} from "./admin-auth.mjs";
 import {parseSupport,savedSupport,supportHtml} from "./support.mjs";
 const text = new TextEncoder();
 const dayUTC=(date=new Date())=>date.toISOString().slice(0,10);
@@ -30,15 +31,6 @@ async function visitorId(secret,day,ip){
   const key=await crypto.subtle.importKey('raw',text.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   return hex(await crypto.subtle.sign('HMAC',key,text.encode(day+'|'+ip)));
 }
-async function adminAuthorized(request,secret){
-  const credential=request.headers.get('authorization')||'';
-  if(!credential.startsWith('Basic ')||credential.length>600)return false;
-  let supplied;
-  try{supplied=atob(credential.slice(6));}catch{return false;}
-  const [a,b]=await Promise.all([supplied,'admin:'+secret].map(value=>crypto.subtle.digest('SHA-256',text.encode(value))));
-  const left=new Uint8Array(a), right=new Uint8Array(b);
-  return left.reduce((diff,byte,i)=>diff|(byte^right[i]),0)===0;
-}
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 function table(caption,columns,rows){
   const head=columns.map(label=>'<th scope="col">'+escape(label)+'</th>').join('');
@@ -46,7 +38,7 @@ function table(caption,columns,rows){
   return '<table><caption>'+escape(caption)+'</caption><thead><tr>'+head+'</tr></thead><tbody>'+
     (body||'<tr><td colspan="'+columns.length+'">Todavía no hay datos</td></tr>')+'</tbody></table>';
 }
-function frame({title,body,support=false,notice='',sample=false}){
+function frame({title,body,support=false,notice='',sample=false,login=false}){
   const current=support?' aria-current="page"':'';
   const stats=support?'':' aria-current="page"';
   return `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -56,10 +48,10 @@ function frame({title,body,support=false,notice='',sample=false}){
       *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
       header{background:#17334b;color:white;padding:22px max(calc((100vw - 1060px) / 2),24px);display:flex;justify-content:space-between;align-items:center;gap:14px}
       header strong{font-size:21px}header span{font-size:14px;color:#dbe6ef}main{max-width:1090px;margin:auto;padding:28px 24px 48px}
-      nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}nav a{border:1px solid var(--line);border-radius:8px;padding:8px 14px;text-decoration:none;color:var(--ink);background:white}
+      nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}nav form{margin-left:auto}nav a{border:1px solid var(--line);border-radius:8px;padding:8px 14px;text-decoration:none;color:var(--ink);background:white}
       nav a[aria-current]{background:#e2f1e9;color:#134e43;border-color:#94baab;font-weight:650}h1{font-size:32px;line-height:1.13;margin:0 0 8px;letter-spacing:-.03em}
       .muted{color:var(--muted)}.card,.donation-form{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:18px}
-      .summary{font-size:27px;font-weight:700;margin:0}.field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:15px 20px}
+      .login{max-width:390px}.login button{margin-top:16px}.summary{font-size:27px;font-weight:700;margin:0}.field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:15px 20px}
       label{display:block;font-weight:650;margin-bottom:5px}input{width:100%;height:43px;border:1px solid #aebccd;border-radius:7px;padding:8px 10px;font:inherit;color:var(--ink);background:white}
       input[aria-invalid]{border-color:#b42318}.hint{margin:14px 0}.notice{background:#e1f3ea;color:#154f41;padding:10px 12px;border-radius:8px;margin:16px 0}
       button{border:0;border-radius:8px;background:var(--accent);color:white;font:inherit;font-weight:650;padding:10px 16px;cursor:pointer}.error{color:#a62319}
@@ -69,7 +61,7 @@ function frame({title,body,support=false,notice='',sample=false}){
     <header><strong>Mi Estudio</strong><span>Centro de administración</span></header>
     <main>
      ${sample?'<p class="sample">Vista de ejemplo · datos ficticios</p>':''}
-     <nav aria-label="Administración"><a href="/admin"${stats}>Estadísticas</a><a href="/admin/donaciones"${current}>Donaciones</a></nav>
+     ${login?'':`<nav aria-label="Administración"><a href="/admin"${stats}>Estadísticas</a><a href="/admin/donaciones"${current}>Donaciones</a>${sample?'':'<form method="post" action="/admin/logout"><button type="submit">Cerrar sesión</button></form>'}</nav>`}
      <h1>${escape(title)}</h1>${notice?'<p class="notice" role="status">'+escape(notice)+'</p>':''}${body}
     </main></html>`;
 }
@@ -92,8 +84,7 @@ async function dashboard(env){
   return statisticsPage(daily.results||[],networks.results||[]);
 }
 async function saveDonations(request,url,db){
-  if(request.headers.get('Origin')!==url.origin ||
-    (request.headers.has('Sec-Fetch-Site')&&request.headers.get('Sec-Fetch-Site')!=='same-origin'))
+  if(!validPostOrigin(request,url))
     return new Response('Origen no válido',{status:403,headers});
   if(!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded')||
     Number(request.headers.get('Content-Length')||0)>4096)
@@ -109,6 +100,34 @@ async function saveDonations(request,url,db){
     .bind(JSON.stringify(stored.values)).run();
   return new Response(null,{status:303,headers:{...headers,Location:'/admin/donaciones?guardado=1'}});
 }
+function redirect(location,session){
+  const responseHeaders={...headers,Location:location};
+  if(session)responseHeaders['Set-Cookie']=session;
+  return new Response(null,{status:303,headers:responseHeaders});
+}
+function loginPage(error='',status=200){
+  const feedback=error?'<p class="error" role="alert">'+escape(error)+'</p>':'';
+  const body='<form class="card login" method="post" action="/admin/login">'+feedback+
+    '<label for="code">Código de administrador</label><input id="code" name="code" type="password" autocomplete="current-password" maxlength="128" required>'+
+    '<button type="submit">Entrar</button></form>';
+  return new Response(frame({title:'Acceso de administrador',body,login:true}),{status,headers:adminHtmlHeaders});
+}
+async function loginRequest(request,url,env){
+  if(request.method==='GET')return await hasSession(request,env)?redirect('/admin'):loginPage();
+  if(request.method!=='POST')return new Response(null,{status:405,headers});
+  if(!validPostOrigin(request,url))return new Response('Origen no válido',{status:403,headers});
+  if(!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded')||
+    Number(request.headers.get('Content-Length')||0)>1024)
+    return loginPage('Formulario no válido.',400);
+  const body=await request.text();
+  if(body.length>1024)return loginPage('Formulario demasiado largo.',413);
+  const code=new URLSearchParams(body).get('code')||'';
+  if(!code||code.length>128)return loginPage('Introduce un código válido.',400);
+  const network=networkAddress(request.headers.get('CF-Connecting-IP'))?.network||'unknown';
+  if(!await allowLoginAttempt(env,network))return loginPage('Demasiados intentos. Vuelve a probar en 15 minutos.',429);
+  if(!await checkCode(code,env.ADMIN_PASSWORD))return loginPage('El código es incorrecto.',401);
+  return redirect('/admin',await beginSession(env));
+}
 async function serve(request,env){
   const url=new URL(request.url);
   if(!env.DB)return new Response('Servicio pendiente de configurar',{status:503,headers});
@@ -117,13 +136,16 @@ async function serve(request,env){
     if(origin!==env.APP_ORIGIN)return new Response(null,{status:403,headers});
     return Response.json(await savedSupport(env.DB),{headers:{...headers,'Access-Control-Allow-Origin':origin,Vary:'Origin'}});
   }
-  const admin=url.pathname==='/admin'||url.pathname==='/admin/donaciones';
+  const admin=['/admin','/admin/donaciones','/admin/login','/admin/logout'].includes(url.pathname);
   if(admin){
-    if(typeof env.ADMIN_PASSWORD!=='string'||env.ADMIN_PASSWORD.length<24)
-      return new Response('Panel pendiente de configurar',{status:503,headers});
-    if(!await adminAuthorized(request,env.ADMIN_PASSWORD)){
-      return new Response('Acceso privado',{status:401,headers:{...headers,'WWW-Authenticate':'Basic realm="Mi Estudio", charset="UTF-8"'}});
+    if(!adminReady(env))return new Response('Panel pendiente de configurar',{status:503,headers});
+    if(url.pathname==='/admin/login')return loginRequest(request,url,env);
+    if(url.pathname==='/admin/logout'){
+      if(request.method!=='POST')return new Response(null,{status:405,headers});
+      if(!validPostOrigin(request,url))return new Response('Origen no válido',{status:403,headers});
+      return redirect('/admin/login',expireSession());
     }
+    if(!await hasSession(request,env))return request.method==='GET'?redirect('/admin/login'):new Response('Acceso privado',{status:401,headers});
     const donation=url.pathname==='/admin/donaciones';
     if(donation&&request.method==='POST')return saveDonations(request,url,env.DB);
     if(request.method!=='GET')return new Response(null,{status:405,headers});
@@ -148,6 +170,9 @@ export default {
     try{return await serve(request,env);}catch{return new Response('No disponible',{status:503,headers});}
   },
   scheduled(_event,env,ctx){
-    if(env.DB)ctx.waitUntil(env.DB.prepare('DELETE FROM traffic WHERE day < ?').bind(cutoff(29)).run());
+    if(env.DB)ctx.waitUntil(env.DB.batch([
+      env.DB.prepare('DELETE FROM traffic WHERE day < ?').bind(cutoff(29)),
+      env.DB.prepare('DELETE FROM admin_login_attempts WHERE period < ?').bind(loginPeriod()-1)
+    ]));
   }
 };

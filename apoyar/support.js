@@ -1,4 +1,4 @@
-import {parseSupport,providers} from '../estadisticas/support.mjs';
+import {parseSupport,providers} from '../support-config.mjs';
 
 const list=document.getElementById('methods');
 const status=document.getElementById('supportStatus');

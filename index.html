@@ -22,6 +22,7 @@
 body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
 header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
 header h1{font-size:18px;margin:0;flex:1;color:var(--brand)}
+#homeLogo{border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;padding:4px 0;cursor:pointer;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}#homeLogo:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 nav{display:flex;gap:4px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:var(--header-height,49px);z-index:4}
 nav button{border:0;background:none;padding:8px 14px;border-radius:999px;color:var(--muted);font:inherit;cursor:pointer;white-space:nowrap}
 nav button.on{background:var(--brand);color:var(--bg)}
@@ -195,7 +196,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
 </head>
 <body>
 <header>
-  <h1>📚 Mi Estudio</h1>
+  <h1><button type="button" id="homeLogo" aria-label="Mi Estudio, ir a Pendientes">📚 Mi Estudio</button></h1>
   <span id="syncInfo" class="meta"></span>
   <button class="btn small primary" id="hdrInstall" type="button" hidden>⬇ <span class="lbl">Añadir al escritorio</span></button>
   <button class="btn small" id="hdrPhone" type="button" hidden title="Pasar tus tareas al móvil con un QR">📱 <span class="lbl">Al móvil</span></button>
@@ -489,7 +490,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
 
     <div class="card">
       <strong>Compartir con compañeros</strong>
-      <p class="meta small">Genera un enlace con la dirección de Moodle y de Electude ya puestas. <b>No incluye tus tareas, sesiones ni claves</b>: cada compañero ve la app vacía hasta que sincroniza con sus propias cuentas.</p>
+      <p class="meta small">Comparte el enlace público de Mi Estudio. Cada compañero configura sus plataformas y usa su propia sesión.</p>
       <div class="row"><button class="btn primary" id="shareLink">🔗 Copiar enlace para compañeros</button><button class="btn" id="shareQR" type="button">📱 Mostrar QR</button><span id="shareOut" class="meta small"></span></div>
       <details class="help"><summary><span class="i">i</span> Cómo compartirla</summary><div class="hb"><ol>
         <li>Pulsa <b>Copiar enlace para compañeros</b> y envíaselo por WhatsApp, correo, etc.</li>
@@ -673,6 +674,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
 
 <script src="ai-providers.js"></script>
 <script src="device.js"></script>
+<script src="logo-navigation.js"></script>
 <script src="browser-install.js"></script>
 <script src="task-document.js"></script>
 <script src="task-autofill.js"></script>
@@ -742,6 +744,10 @@ function msg(html, type='info', el=$('#globalMsg')){ el.innerHTML = html ? `<div
 $$('nav button').forEach(b => b.onclick = () => {
   $$('nav button').forEach(x => x.classList.toggle('on', x === b));
   $$('main section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
+});
+MiEstudioLogo.bindLogo($('#homeLogo'),{
+  pending:()=>{$('nav button[data-tab=pend]').click();window.scrollTo(0,0);},
+  admin:()=>location.assign('admin/acceso/')
 });
 $$('#filters .chip').forEach(c => c.onclick = () => { filter = c.dataset.f; $$('#filters .chip').forEach(x => x.classList.toggle('on', x === c)); renderPending(); const n = allTasks().filter(t => filter === 'all' || t.src === filter).length; toast(n + ' tarea' + (n === 1 ? '' : 's') + (filter === 'all' ? '' : ' de ' + SRC[filter])); });
 
@@ -2919,7 +2925,7 @@ async function showQR(){
   $('#qrWA').onclick = sendWA; $('#qrCopy').onclick = copyXfer;
 }
 async function showShareQR(){
-  await drawQR(shareLinkUrl(), '📱 Abrir Mi Estudio en otro móvil', 'Este QR abre la app vacía, con las direcciones de Moodle y Electude ya puestas. No lleva tus tareas ni tus datos.',
+  await drawQR(shareLinkUrl(), '📱 Abrir Mi Estudio en otro móvil', 'Este QR abre el enlace público de Mi Estudio. Cada persona configura sus plataformas con sus propias cuentas.',
     '<p style="margin:8px 0 0">Después, en ese móvil: <b>⬇ Añadir</b> para instalarla y escanear el QR de «📱 Al móvil» de su ordenador.</p>', '');
 }
 $('#hdrPhone').onclick = showQR;
@@ -3010,12 +3016,7 @@ window.addEventListener('hashchange', () => { if(importXfer()) renderAll(); });
 
 /* ---------- compartir ---------- */
 $('#shareQR').onclick = showShareQR;
-function shareLinkUrl(){
-  const qp = new URLSearchParams();
-  if(cfg.moodleUrl) qp.set('moodle', cfg.moodleUrl);
-  if(cfg.electudeUrl && cfg.electudeUrl !== 'https://clotfje.electude.eu/srestore') qp.set('electude', cfg.electudeUrl);
-  return appUrl() + (qp.toString() ? '?' + qp : '');
-}
+function shareLinkUrl(){return appUrl();}
 $('#shareLink').onclick = async () => {
   const link = shareLinkUrl();
   try{

@@ -1,6 +1,6 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.11.5** · Extensión **2.4.1**
+Web **2026.12.11.6** · Extensión **2.4.1**
 
 ## Instalación, IA y avisos de versión
 
