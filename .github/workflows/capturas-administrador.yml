@@ -1,0 +1,72 @@
+name: Capturas del centro de administración
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/capturas-administrador.yml
+      - ayuda/administracion/*.html
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: capturas-administrador
+  cancel-in-progress: false
+
+jobs:
+  capturar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Capturar ejemplos
+        run: |
+          npm install --prefix "$RUNNER_TEMP/capturas" --no-audit --no-fund playwright@1.58.2
+          if ! command -v google-chrome >/dev/null; then
+            "$RUNNER_TEMP/capturas/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          cat >"$RUNNER_TEMP/capturas/render.cjs" <<'JS'
+          const {chromium}=require('playwright');
+          const {execFileSync}=require('node:child_process');
+          const {pathToFileURL}=require('node:url');
+          const {join}=require('node:path');
+          (async()=>{
+            let executablePath;
+            try{executablePath=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();}catch{}
+            const browser=await chromium.launch({executablePath,headless:true});
+            const page=await browser.newPage({viewport:{width:1090,height:1000},colorScheme:'light'});
+            const images=[
+              ['index.html','01-panel-estadisticas.jpg'],
+              ['donaciones.html','02-configurar-donaciones.jpg'],
+              ['guardado.html','03-confirmacion-de-guardado.jpg']
+            ];
+            try{
+              for(const [html,image] of images){
+                await page.goto(pathToFileURL(join(process.cwd(),'ayuda','administracion',html)).href);
+                await page.getByText('Vista de ejemplo · datos ficticios',{exact:true}).waitFor();
+                const height=await page.locator('main').evaluate(el=>Math.ceil(el.getBoundingClientRect().bottom));
+                await page.screenshot({path:join(__dirname,image),type:'jpeg',quality:86,clip:{x:0,y:0,width:1090,height}});
+              }
+            }finally{await browser.close();}
+          })().catch(error=>{console.error(error);process.exitCode=1;});
+          JS
+          node "$RUNNER_TEMP/capturas/render.cjs"
+      - name: Guardar imágenes en la rama de documentación
+        run: |
+          if git ls-remote --exit-code origin refs/heads/capturas-administrador >/dev/null; then
+            git fetch --depth=1 origin refs/heads/capturas-administrador
+            git switch -c capturas-administrador FETCH_HEAD
+          else
+            git switch --orphan capturas-administrador
+          fi
+          cp "$RUNNER_TEMP"/capturas/0*.jpg ./
+          git add 01-panel-estadisticas.jpg 02-configurar-donaciones.jpg 03-confirmacion-de-guardado.jpg
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Actualizar capturas del centro de administración"
+            git push origin HEAD:refs/heads/capturas-administrador
+          fi
