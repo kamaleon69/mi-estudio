@@ -4,7 +4,7 @@ El panel muestra las visitas aceptadas, las conexiones distintas por día y las 
 
 ## Publicar desde GitHub
 
-1. En Cloudflare, copia el ID de tu cuenta y genera un token de API para esa cuenta con los permisos **Workers Scripts: Edit** y **D1: Edit**.
+1. En Cloudflare, copia el ID de tu cuenta y genera un token de API para esa cuenta con **Workers Admin** y **D1: Edit**. El alcance **Entire Account** permite crear el Worker y la base de datos. Revisa que el resumen enumere solo esos permisos. Si el Worker ya existe, puedes usar **Workers Editor** para actualizarlo.
 2. Abre **Settings → Secrets and variables → Actions** en el repositorio. Usa las pestañas **Variables** y **Secrets** de esa página para crear estas entradas de repositorio.
 
    | Pestaña | Nombre exacto | Valor |
