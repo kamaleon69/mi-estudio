@@ -22,3 +22,13 @@ test('cancela el gesto al arrastrar y admite la misma duración con el teclado',
   event('keydown',{key:' '});event('keydown',{key:' ',repeat:true});hold();event('keyup',{key:' '});
   assert.deepEqual(calls,['pending','admin']);
 });
+test('una pulsación táctil de cinco segundos abre el acceso aunque se cancele el puntero',()=>{
+  const {event,calls,hold}=fixture();
+  const touch={identifier:1,clientX:12,clientY:20};
+  const point={touches:[touch],changedTouches:[touch]};
+  event('pointerdown');event('touchstart',point);event('pointercancel');hold();
+  event('touchend',point);event('click');
+  event('touchstart',point);event('touchmove',{changedTouches:[{...touch,clientY:55}]});hold();
+  event('touchstart',point);event('touchend',point);hold();event('click');
+  assert.deepEqual(calls,['admin','pending']);
+});

@@ -23,6 +23,7 @@ body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
 header h1{font-size:18px;margin:0;flex:1;color:var(--brand)}
 #homeLogo{border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;padding:4px 0;cursor:pointer;user-select:none;touch-action:manipulation;-webkit-touch-callout:none}#homeLogo:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+@media (pointer:coarse){#homeLogo{min-height:44px}}
 nav{display:flex;gap:4px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:var(--header-height,49px);z-index:4}
 nav button{border:0;background:none;padding:8px 14px;border-radius:999px;color:var(--muted);font:inherit;cursor:pointer;white-space:nowrap}
 nav button.on{background:var(--brand);color:var(--bg)}
@@ -337,7 +338,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
           <label for="accountUser">Correo electrónico</label>
           <input type="email" id="accountUser" autocomplete="username" autocapitalize="none" required>
           <label for="accountPassword">Contraseña de Mi Estudio</label>
-          <input type="password" id="accountPassword" autocomplete="current-password" required minlength="8" maxlength="128">
+          <input type="password" id="accountPassword" autocomplete="current-password" required maxlength="128">
           <div class="row" style="margin-top:8px">
             <button type="submit" class="btn primary">Iniciar sesión</button>
             <button type="submit" class="btn" id="accountRegister">Crear cuenta</button>
@@ -779,7 +780,7 @@ $$('nav button').forEach(b => b.onclick = () => {
   $$('main section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
 });
 MiEstudioLogo.bindLogo($('#homeLogo'),{
-  pending:()=>{$('nav button[data-tab=pend]').click();window.scrollTo(0,0);},
+  pending:()=>{$('nav button[data-tab=pend]').click();view='pending';renderPending();window.scrollTo(0,0);},
   admin:()=>location.assign('admin/acceso/')
 });
 $$('#filters .chip').forEach(c => c.onclick = () => { filter = c.dataset.f; $$('#filters .chip').forEach(x => x.classList.toggle('on', x === c)); renderPending(); const n = allTasks().filter(t => filter === 'all' || t.src === filter).length; toast(n + ' tarea' + (n === 1 ? '' : 's') + (filter === 'all' ? '' : ' de ' + SRC[filter])); });
@@ -2732,7 +2733,7 @@ window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
 const extensionBrowser=()=>MiEstudioBrowser.detect(navigator.userAgent);
 const isGecko=()=>extensionBrowser().temporary===true;
 /* ---------- avisos de versión nueva (lee version.json de GitHub) ---------- */
-const APP_VERSION = '2026.12.11.7';
+const APP_VERSION = '2026.12.11.8';
 let LATEST = {app: APP_VERSION, extension: '2.4.1'};
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
 const extOutdated = () => !!extVersion && vLess(extVersion, LATEST.extension);

@@ -1,6 +1,6 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.11.7** · Extensión **2.4.1**
+Web **2026.12.11.8** · Extensión **2.4.1**
 
 La cuenta de Mi Estudio se prepara en Firebase una vez con las [instrucciones de configuración](cuentas/README.md). Después, los usuarios acceden desde **Ajustes → Cuenta y sincronización**. En móvil y ordenador, mantén pulsado el logo durante cinco segundos para abrir el acceso de administrador.
 
