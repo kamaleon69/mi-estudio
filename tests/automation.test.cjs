@@ -1,6 +1,13 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const Core=require('../extension-chrome/electude-core.js');
 const source=fs.readFileSync(path.join(__dirname,'../extension-chrome/electude.js'),'utf8');
+test('las esperas rápida, lenta y personalizada conservan el valor tras cambiar de perfil',()=>{
+ assert.equal(Core.delay({preset:'quick'},()=>0),0);
+ assert.equal(Core.delay({preset:'slow'},()=>1),35000);
+ const normal=Core.settings({preset:'normal',customRange:{min:3.5,max:9}});
+ assert.deepEqual([normal.min,normal.max],[7,15]);
+ assert.equal(Core.delay({...normal,preset:'custom'},()=>0),3500);
+});
 function block(start,end){const a=source.indexOf(start),b=source.indexOf(end,a+start.length);assert.ok(a>=0&&b>a);return source.slice(a,b);}
 function fakeClock(){
  let now=0,next=0;const tasks=new Map();

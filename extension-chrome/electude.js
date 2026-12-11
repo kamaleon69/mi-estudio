@@ -75,7 +75,7 @@
     .fill{margin-top:14px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc}
     .fillToggle{width:100%;padding:10px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#334155;font-size:14px;font-weight:750;cursor:pointer}
     .fillToggle[aria-pressed=true]{background:#047857;color:#fff;border-color:#047857}
-    .times{display:flex;gap:10px;margin-top:10px}.times label{flex:1;min-width:0;font-size:12px;color:#475569}.times input{display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #94a3b8;border-radius:7px;font-size:14px;background:#fff;color:#111827}
+    .times[hidden]{display:none}.fillPace{display:block;margin-top:12px;font-size:12px;color:#475569}.fillPace select{display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #94a3b8;border-radius:7px;background:white;color:#111827}.times{display:flex;gap:10px;margin-top:10px}.times label{flex:1;min-width:0;font-size:12px;color:#475569}.times input{display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #94a3b8;border-radius:7px;font-size:14px;background:#fff;color:#111827}
     .fillStatus{margin-top:8px;font-size:12.5px;color:#475569;line-height:1.45}.fillStatus.error{color:#b91c1c}
     .fillCancel{margin-top:8px;padding:6px 10px;background:#fff;border:1px solid #94a3b8;border-radius:7px;color:#334155;cursor:pointer}
     .auto input{display:block;position:absolute;opacity:0;width:1px;height:1px}.auto:focus-within .sw{outline:2px solid #2563eb;outline-offset:3px}
@@ -96,7 +96,7 @@
   <div class="cd"><span class="cdt"></span><button class="cdx">Cancelar</button></div>
   <div class="panel"><div class="h"><span>💡 Ayuda IA · Mi Estudio · v${extensionVersion}</span><button class="x" title="Cerrar">✕</button></div>
   <div class="b"><div class="upd"></div><div class="setupNotice" hidden><div class="warn"><span>Completa los permisos iniciales antes de comenzar.</span><button class="sm" data-setup>Preparar permisos</button></div></div><div class="providerRow"><label>API seleccionada<select class="providerSelect" aria-label="Proveedor de IA"></select></label><label class="geminiSlotRow" hidden>Clave de Gemini<select class="geminiSlot"><option value="primary">Principal</option><option value="secondary">Alternativa</option></select></label><a href="#" class="apiConfig">Configurar tokens y modelos</a><div class="providerStatus" role="status"></div></div><button class="go">🔍 Analizar la pregunta</button><div class="out"></div><details class="reading"><summary>Lectura del ejercicio</summary><div class="readingStatus" role="status">Pulsa Leer para comprobar el enunciado antes de consultar.</div><div class="readingText"></div><button type="button" class="sm" data-read>↻ Leer de nuevo · sin gastar API</button></details><div class="mode"><button data-m="precise" title="Usa un modelo más potente: tarda unos segundos más">🎯 Preciso</button><button data-m="fast" title="Modelo ligero: más rápido, se equivoca más">⚡ Rápido</button></div><label class="auto"><input type="checkbox" class="autoChk"><span class="sw"></span><span><b>Automático:</b> analizar cada vez que cambie el ejercicio</span></label>
-  <div class="fill"><button type="button" class="fillToggle" aria-pressed="false">Autocompletar: OFF</button><div class="times"><label>Mínimo (segundos)<input class="fillMin" type="number" min="0" max="3600" step="0.1" value="7"></label><label>Máximo (segundos)<input class="fillMax" type="number" min="0" max="3600" step="0.1" value="15"></label></div><div class="fillStatus" role="status" aria-live="polite">Desactivado. Por defecto: entre 7 y 15 segundos.</div><button class="fillCancel" type="button" hidden>Cancelar esta respuesta</button></div>
+  <div class="fill"><button type="button" class="fillToggle" aria-pressed="false">Autocompletar: OFF</button><label class="fillPace">Espera para hacer clic<select class="fillPreset"><option value="quick">Rápida · 0–2 s</option><option value="normal">Normal · 7–15 s</option><option value="slow">Lenta · 20–35 s</option><option value="custom">Personalizada</option></select></label><div class="times" hidden><label>Mínimo (segundos)<input class="fillMin" type="number" min="0" max="3600" step="0.1" value="7"></label><label>Máximo (segundos)<input class="fillMax" type="number" min="0" max="3600" step="0.1" value="15"></label></div><div class="fillStatus" role="status" aria-live="polite">Desactivado. Por defecto: entre 7 y 15 segundos.</div><button class="fillCancel" type="button" hidden>Cancelar esta respuesta</button></div>
   <label class="auto"><input type="checkbox" class="nextChk"><span class="sw"></span><span><b>Pasar solo:</b> avanza cuando Electude muestra la corrección en verde</span></label><div class="loc"></div>
   <div class="note">Autocompletar usa el modo elegido, Preciso o Rápido, y hace clic en la opción de Electude; también rellena campos compatibles. El intervalo empieza al recibir esa respuesta; después pulsa tú «Comprovar». Los dibujos se señalan para que hagas clic tú. La IA puede equivocarse.</div><div class="fill"><button class="sm reportError" type="button" style="width:100%">🐞 La respuesta es errónea / Informar de un fallo</button><div class="reportStatus" role="status"></div></div><div class="note"><a href="#" class="diag">🛠 Copiar diagnóstico</a> (si algo no se marca bien, pégamelo)</div></div></div>`;
   const $ = s => root.querySelector(s);
@@ -1117,6 +1117,7 @@
     lastFinal = {r, ctx};
     if(!fillSettings.enabled || !rangeReady || document.hidden || filledSig === ctx.signature || cancelledSig === ctx.signature) return;
     cancelFill('replaced');
+    if(r.unverifiedChoice){fillStatus('Hace falta confirmar la opción antes de aplicar el clic.');return;}
     if(ctx.observation){fillStatus('Revisa las marcas de la animación antes de responder en Electude.');return;}
     const activeBox = activityBox();
     if(activityCompleted(activeBox, registryFor(activeBox))){ fillStatus('La pregunta ya está respondida. No se inicia otra cuenta atrás.'); return; }
@@ -1152,6 +1153,8 @@
     $('.fillToggle').setAttribute('aria-pressed', String(fillSettings.enabled));
     $('.fillToggle').textContent = 'Autocompletar: ' + (fillSettings.enabled ? 'ON' : 'OFF');
     $('.fillMin').value = fillSettings.min; $('.fillMax').value = fillSettings.max;
+    const preset=fillSettings.preset||(fillSettings.min===Core.DEFAULTS.min&&fillSettings.max===Core.DEFAULTS.max?'normal':'custom');
+    $('.fillPreset').value=preset; $('.times').hidden=preset!=='custom';
     fab.classList.toggle('auto', autoOn || fillSettings.enabled);
     fillStatus(fillSettings.enabled ? 'Activado · modo ' + (mode === 'fast' ? 'Rápido' : 'Preciso') + ' · clic automático entre ' + fillSettings.min + ' y ' + fillSettings.max + ' s después de su respuesta.' : 'Desactivado. Intervalo guardado: ' + fillSettings.min + '–' + fillSettings.max + ' s.');
     if(save) api.storage.local.set({elecFill: fillSettings}).catch(() => fillStatus('El ajuste está activo, pero no se ha podido guardar.', true));
@@ -1167,9 +1170,16 @@
     cancelFill('settings'); const r = Core.range($('.fillMin').value, $('.fillMax').value);
     rangeReady = !r.error;
     if(r.error){ fillStatus(r.error, true); return; }
-    setFill({...fillSettings, ...r}, true);
+    setFill({...fillSettings, ...r,preset:'custom',customRange:r}, true);
   };
-  for(const s of ['.fillMin', '.fillMax']) $(s).addEventListener('input', updateRange);
+  $('.fillPreset').onchange=event=>{
+    const customRange=$('.times').hidden?fillSettings.customRange:{min:fillSettings.min,max:fillSettings.max};
+    setFill({...fillSettings,preset:event.target.value,customRange},true);
+  };
+  for(const s of ['.fillMin', '.fillMax']){
+    $(s).addEventListener('input',()=>{rangeReady=false;cancelFill('settings');});
+    $(s).addEventListener('change',updateRange);
+  }
   $('.fillCancel').onclick = () => { cancelledSig = lastFinal ? lastFinal.ctx.signature : sig(); cancelFill('user'); fillStatus('Esta respuesta se ha cancelado. Puedes rellenarla tú o volver a analizarla.'); };
   api.storage.local.get('elecFill').then(r => setFill(r.elecFill)).catch(() => {});
   if(api.storage.onChanged) api.storage.onChanged.addListener((changes, area) => {
@@ -1231,6 +1241,15 @@
     if(registry.vfs.length||rows[0]?.yes)return 'vf';
     if(registry.choices.length||rows.length)return 'choice';
     return registry.fields.length?'fields':null;
+  }
+  function choiceAnswer(text, ctx){
+    const parsed=Core.parse(text);
+    if(parsed.answers.length!==1||parsed.lowConfidence||parsed.mediumConfidence)return '';
+    const ref=parsed.answers[0];
+    if(ctx.registry.choices.length)return Core.resolve(ref,ctx.registry.choices)?.id||'';
+    const choices=ctx.shot?.screenRows||[];
+    const selected=screenResultSelections(text,ctx,[ref.text]);
+    return selected.length===1&&choices.includes(selected[0].row)?selected[0].row.id:'';
   }
   function render(r, ctx){
     if(lastAttempt?.ctx===ctx)lastAttempt.result=r;
@@ -1353,7 +1372,7 @@
         const statements=new Map((ctx.vfContext?.rows||[]).map(row=>[row.id,row.text]));
         grids=resultGrid('vf',displayed.map(decision=>decision?.value),references.map(id=>statements.get(id)),displayed.map(decision=>decision?.orientative));
         if(ctx.observation)grids+=`<p class="resultStatus">${orientativeCount} ${orientativeCount===1?'observación':'observaciones'} · ${pending} ${pending===1?'pendiente':'pendientes'}. Las marcas discontinuas se basan en los dos fotogramas.</p>`;
-        else if(orientativeCount)grids+=`<p class="resultStatus">${accepted} con apoyo · ${orientativeCount} ${orientativeCount===1?'orientativa':'orientativas'}${pending?` · ${pending} ${pending===1?'pendiente':'pendientes'}`:''}. El borde discontinuo indica orientación sin cita.</p>`;
+        else if(orientativeCount)grids+=`<p class="resultStatus">${accepted} con apoyo · ${orientativeCount} ${orientativeCount===1?'orientativa':'orientativas'}${pending?` · ${pending} ${pending===1?'pendiente':'pendientes'}`:''}. El borde discontinuo indica una propuesta para revisar.</p>`;
         else if(pending)grids+=`<p class="resultStatus">${accepted} de ${source.length} filas con apoyo. ${ctx.vfContext?.theory?'Las demás quedan pendientes.':'Falta teoría de la lección para verificar las respuestas.'}</p>`;
         if(marked)notes.push(`✓ ${marked} de ${source.length} filas resaltadas en Electude.`);
         if(ordered.some(Boolean))html+=`<details class="an"><summary>Justificación por fila</summary><ol>${ordered.map(decision=>`<li>${esc(decision?.ok?decision.why+' «'+decision.quote+'»':decision?.orientation?'Orientativa. '+decision.orientation.why:decision?.reason||'Sin apoyo verificable.')}</li>`).join('')}</ol></details>`;
@@ -1362,10 +1381,11 @@
         if(uncertain)grids+='<p class="resultStatus">La IA no está segura de la opción. Queda pendiente.</p>';
       }
       if(pins.length||resultType==='drawing'){
-        const result=shot?.dataUrl&&!uncertain?Visual.bindPoints(pins,ctx.hotspots||[],ctx.viewport):{mapped:[],rejected:pins.map((_,i)=>i+1)};
+        const result=r.pointResult|| (shot?.dataUrl&&!uncertain?Visual.bindPoints(pins,ctx.hotspots||[],ctx.viewport):{mapped:[],rejected:pins.map((_,i)=>i+1)});
+        const labels=result.labels||pins.map(pin=>pin.label);
         if(!ctx.unmarked&&result.mapped.length)drawPins(result);
         grids+=drawingThumbnail(result,ctx);
-        if(pins.length)grids+=`<ol aria-label="Orden de los puntos">${pins.map((p,i)=>`<li><strong>${i+1}.</strong> ${esc(p.label||'Punto señalado')}${result.rejected.includes(i+1)?' · sin ubicación confirmada':''}</li>`).join('')}</ol>`;
+        if(labels.length)grids+=`<ol aria-label="Orden de los puntos">${labels.map((label,i)=>`<li><strong>${i+1}.</strong> ${esc(label||'Punto señalado')}${result.rejected.includes(i+1)?' · sin ubicación confirmada':''}</li>`).join('')}</ol>`;
         if(!result.mapped.length)grids+='<p class="resultStatus">No se han localizado puntos verificables en la captura.</p>';
       }
       if(grids)html=`<details class="an result" open><summary>Resultado</summary>${grids}</details>`+html;
@@ -1489,7 +1509,7 @@
           const rect=topRect(row.no);
           return rect?[{x:(rect.left+rect.width/2)*1000/innerWidth,y:(rect.top+rect.height/2)*1000/innerHeight}]:[];
         });
-        shot=await send({type:'elecShot',viewport:drawing.viewport,findRows:findScreenRows,drawingPreview:pointMode||observation,activity,vfAnchors,regions:dragMode?[]:drawing.regions.map(({x,y,width,height})=>({x,y,width,height})),hotspots:dragMode?[]:drawing.hotspots.map(({x,y,label})=>({x,y,label}))});
+        shot=await send({type:'elecShot',viewport:drawing.viewport,findRows:findScreenRows,drawingPreview:pointMode||observation,pointDetail:pointMode,activity,vfAnchors,regions:dragMode?[]:drawing.regions.map(({x,y,width,height})=>({x,y,width,height})),hotspots:dragMode?[]:drawing.hotspots.map(({x,y,label})=>({x,y,label}))});
         const sameView=innerWidth===drawing.viewport.width&&innerHeight===drawing.viewport.height&&scrollX===captureScroll[0]&&scrollY===captureScroll[1]&&captureVersion===capturedViewVersion&&
           (!boxRect||curBox.isConnected&&Visual.sameRect(boxRect,topRect(curBox)))&&
           (!requiresVision||observation||drawing.regions.every(region=>region.el.isConnected&&Visual.sameRect(region.rect,topRect(region.el))));
@@ -1536,7 +1556,8 @@
         img=capture.image;
       }
       const state = '\n--- ESTADO DE LA ACTIVIDAD ---\n' + JSON.stringify({requiereImagen: requiresVision, estado: feedback, valoresYaIncorrectos: rejected}) + '\nSi hay valoresYaIncorrectos, descarta esa combinación; no copies el número ya escrito en el campo.\n';
-      const hotspotPrompt = '\n--- PUNTOS DE CLIC DETECTADOS (H sobre la captura) ---\n' + JSON.stringify((ctx.hotspots || []).map(({id,x,y,label}) => ({id,x: Math.round(x),y: Math.round(y),label}))) + '\nPara localizar piezas usa PUNTO: nombre | id=Hn. Sin inventar coordenadas ni repetir IDs.\n';
+      const requested=pointMode&&curBox?[...curBox.querySelectorAll('li,[role=listitem]')].filter(shown).map(el=>visibleText(el).trim()).filter(text=>text.length>2&&text.length<120):[];
+      const hotspotPrompt = '\n--- PUNTOS DE CLIC DETECTADOS (H sobre la captura) ---\n' + JSON.stringify((ctx.hotspots || []).map(({id,x,y,label}) => ({id,x: Math.round(x),y: Math.round(y),label}))) + '\nPara localizar piezas usa PUNTO: nombre | id=Hn. Sin inventar coordenadas ni repetir IDs.\n'+(requested.length?'Piezas en orden. Copia estos nombres tal como aparecen: '+JSON.stringify(requested)+'\n':'');
       const screenPrompt=screenMode==='choice'?'Las etiquetas '+screenRows.map(row=>row.id).join(', ')+' de la captura identifican las filas reales. '+
         'Indica la fila elegida con una línea MARCA: [S1] y copia su texto en RESPUESTA. Si la pregunta pide varias opciones, da una línea MARCA por opción.'+
         ' El código S permite resaltar la fila en Electude. No inventes códigos ni coordenadas.\n'+
@@ -1549,12 +1570,24 @@
       const ptxt = dragMode ? pageText() : packet ? packet.text : manualPrompt + registryPrompt(ctx.registry) + state + hotspotPrompt + pageText();
       if(lastAttempt?.ctx===ctx)lastAttempt.prompt=ptxt;
       const identity = Providers.fingerprint(JSON.stringify(Providers.cleanKeys(settings.ai || {})) + JSON.stringify({local:localOn&&useMode==='fast',...localConfig}));
-      const key = (dragMode ? 'drag1_' : ctx.vfContext ? 'vf10_' : 'q10_') + hash(identity + '|' + location.href + '|' + ptxt + '|' + useMode + '|' + requirePrecise + '|' + (img ? hash(img) : 'text'));
-      if(force !== true){ const c = await cacheGet(key); if(c){ render({...c, cached: true}, ctx); return; } }
+      const key = (dragMode ? 'drag1_' : ctx.vfContext ? 'vf11_' : 'q11_') + hash(identity + '|' + location.href + '|' + ptxt + '|' + useMode + '|' + requirePrecise + '|' + (img ? hash(img) : 'text'));
+      if(force !== true&&!pointMode){ const c = await cacheGet(key); if(c){ render({...c, cached: true}, ctx); return; } }
       if(!current(ctx)) return;
+      const choices=ctx.registry.choices;
+      const single=choices.length>1&&choices.every(option=>option.kind==='radio'&&option.group===choices[0].group);
+      const direct=single&&!requiresVision?Core.functionChoice(vfQuestion(curBox,choices.map(choice=>({row:choice.row}))),theoryContext(curBox),choices):null;
+      const exactPoints=pointMode&&requested.length?Visual.verifiedPoints([],[],ctx.hotspots,requested):null;
+      if(exactPoints&&!exactPoints.rejected.length){
+        render({text:'FIABILIDAD: ALTA',pointResult:exactPoints},ctx);
+        return;
+      }
+      if(direct){
+        render({text:`RESPUESTA: [${direct.id}]\nFIABILIDAD: ALTA\nPOR QUÉ: La lección indica «${direct.quote}».`,model:'Teoría de la lección',precise:requirePrecise},ctx);
+        return;
+      }
       const useLocal=localOn&&useMode==='fast',t0=Date.now();
       let reviewing=false;
-      tick=setInterval(()=>{if(runId===analysisSeq)go.innerHTML=`<span class="spin"></span> ${reviewing?'Comprobando afirmaciones':useLocal?'Respondiendo en tu ordenador':'Consultando tu API'}… ${Math.round((Date.now()-t0)/1000)} s`;},400);
+      tick=setInterval(()=>{if(runId===analysisSeq)go.innerHTML=`<span class="spin"></span> ${reviewing?'Verificando la respuesta':useLocal?'Respondiendo en tu ordenador':'Consultando tu API'}… ${Math.round((Date.now()-t0)/1000)} s`;},400);
       const request={type:useLocal?'localAsk':'elecAsk',requestId:runId,drag:!!dragMode,vf:!!ctx.vfContext,text:ptxt,image:img,requiresVision,observation,manualQuiz:ctx.manualQuiz,screenMode,url:ctx.url,mode:useMode,requirePrecise};
       let result=await send(request);
       if(result?.error&&useLocal)result={...result,error:'IA local: '+result.error+' No se ha consultado la API. Pulsa Usar API en el apartado de IA local si quieres cambiar.'};
@@ -1578,16 +1611,40 @@
             reportTrace.add('revisión VF',{filas:rows.length,modelo:revision.model||''});
           }
         }
+      }else if(pointMode&&result?.text){
+        const first=Core.parse(result.text).lowConfidence?[]:Visual.parsePoints(result.text);
+        let pointResult=Visual.verifiedPoints(first,[],ctx.hotspots,requested);
+        if(ctx.hotspots.length&&(!requested.length||pointResult.rejected.length)){
+          reviewing=true;
+          const revision=await send({...request,reviewDrawing:true,image:shot?.detailDataUrl||img});
+          if(!current(ctx)||activityCompleted(activityBox(),registryFor(activityBox())))return;
+          const second=Core.parse(revision?.text).lowConfidence?[]:Visual.parsePoints(revision?.text);
+          pointResult=Visual.verifiedPoints(first,second,ctx.hotspots,requested);
+        }
+        result={...result,pointResult};
+      }else if(result?.text&&!observation&&requirePrecise&&(single||screenMode==='choice')&&Core.parse(result.text).answers.length<=1){
+        reviewing=true;
+        const initial=choiceAnswer(result.text,ctx);
+        const revision=await send({...request,reviewChoice:true});
+        if(!current(ctx)||activityCompleted(activityBox(),registryFor(activityBox())))return;
+        const checked=choiceAnswer(revision?.text,ctx);
+        if(checked&&initial&&initial!==checked){
+          result={...result,text:'FIABILIDAD: BAJA\nLas dos lecturas no confirman la misma opción.'};
+          ctx.pre=['Las dos lecturas no confirman la misma opción.'];
+        }else if(Boolean(checked)!==Boolean(initial)){
+          ctx.pre=['Solo se pudo obtener una lectura de esta opción.'];
+          result={...(checked?revision:result),unverifiedChoice:true};
+        }
       }
       if(result && !result.error){
         result = {...result, text: Core.adaptFields(result.text, ctx.registry), secs: Math.round((Date.now() - t0) / 100) / 10};
         if(Core.repeatsRejected(result.text, rejected)) result = {error: 'La IA ha repetido un valor que Electude ya marcó como incorrecto. No se aplicó; revisa la imagen antes de repetir.'};
         else if(current(ctx)&&!Core.parse(result.text).lowConfidence){
           const review=ctx.vfContext?Core.assessVF(result.text,ctx.vfContext):null;
-          if((!review||review.ok)&&(screenMode==='vf'||ctx.registry.drawing||Core.plan(Core.parse(result.text),ctx.registry,review).ok))cacheSet(key,result);
+          if(!pointMode&&!result.unverifiedChoice&&(!review||review.ok)&&(screenMode==='vf'||Core.plan(Core.parse(result.text),ctx.registry,review).ok))cacheSet(key,result);
         }
       }
-      if(fillSettings.enabled&&!observation) ctx.pre = ['Autocompletar utiliza el modo ' + (useMode === 'fast' ? 'Rápido' : 'Preciso') + ' seleccionado.'];
+      if(fillSettings.enabled&&!observation) (ctx.pre??=[]).push('Autocompletar utiliza el modo ' + (useMode === 'fast' ? 'Rápido' : 'Preciso') + ' seleccionado.');
       render(result, ctx);
     }catch(e){ recordError('analizar', e); if(runId === analysisSeq && sig() === initialSig) out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
     finally{

@@ -238,7 +238,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       <div style="margin-top:14px"><button class="btn" id="elecAsk" type="button" style="font-size:16px;padding:12px 20px">📸 Preguntar a la IA por la pantalla de Electude</button></div>
       <p class="meta small" id="elecCaptureHelp" style="margin-top:8px">Abre el enunciado en Electude y pulsa el botón: la IA te dirá la opción correcta y por qué.</p>
       <div class="msg info" id="elecMobileNotice" hidden style="text-align:left;margin-top:12px" role="note"><b>El ayudante integrado de Electude no funciona en móvil.</b> El panel lateral, las marcas sobre el dibujo, el automático y Autocompletar requieren la extensión en un ordenador. En este móvil puedes abrir Electude y consultar una captura con el chat de Mi Estudio.</div>
-      <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.3.8):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Ajusta el mínimo y el máximo: por defecto espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Si el ejercicio es de arrastrar, cada pieza y su destino llevan el mismo número. <b>Pasar solo</b> reconoce el recuadro verde y avanza tras medio segundo. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
+      <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.3.9):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Elige la espera <b>rápida, normal, lenta o personalizada</b>. El ajuste normal espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Si el ejercicio es de arrastrar, cada pieza y su destino llevan el mismo número. <b>Pasar solo</b> reconoce el recuadro verde y avanza tras medio segundo. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
     </div>
   </section>
 
@@ -430,11 +430,14 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
     </div>
 
     <div class="card">
+      <a class="btn small" href="guia/" target="_blank" rel="noopener">Guía de Mi Estudio</a>
       <strong>🔗 Tus plataformas</strong>
       <p class="meta small">Solo hace falta la <b>dirección</b> de cada web. La app no te pide usuario ni contraseña: entras en cada plataforma como siempre y tus tareas se traen con el marcador ⚡.</p>
       <label for="pMoodle">Moodle</label><input id="pMoodle" placeholder="https://moodle4.net.fje.edu" autocomplete="url">
       <label for="pClass">Classroom</label><input id="pClass" placeholder="https://classroom.google.com/u/2" autocomplete="url">
-      <label for="pEmail">Tu correo del centro (para abrir Classroom con esa cuenta)</label><input id="pEmail" type="email" placeholder="447173.clot@fje.edu" autocomplete="email">
+      <label for="pEmail">Cuenta de Classroom fija (opcional)</label><input id="pEmail" type="email" placeholder="Automática · cuenta activa de Classroom" autocomplete="email">
+      <p class="meta small" id="pClassAccount" role="status">La cuenta se detecta al sincronizar.</p>
+      <button class="btn small" id="useClassAccount" type="button" hidden>Usar este correo</button>
       <label for="pFrom">Leer tareas desde</label><input id="pFrom" type="date">
       <label for="pElec">Electude</label><input id="pElec" placeholder="https://clotfje.electude.eu/srestore" autocomplete="url">
       <div class="row" style="margin-top:10px"><button class="btn primary" id="pSave" type="button">Guardar</button><span id="pSaved" class="meta small"></span></div>
@@ -442,7 +445,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       <details class="help"><summary><span class="i">i</span> Cómo encontrar cada dirección</summary><div class="hb">
         <ol>
           <li><b>Moodle:</b> entra en tu Moodle y copia la dirección de la barra <b>hasta antes de</b> <code>/my</code>, <code>/course</code> o <code>/login</code>. En Jesuïtes Educació es <code>https://moodle4.net.fje.edu</code>.</li>
-          <li><b>Classroom:</b> deja <code>https://classroom.google.com</code> y escribe tu <b>correo del centro</b> (por ejemplo <code>447173.clot@fje.edu</code>). Así Classroom se abre siempre con esa cuenta aunque tu Gmail personal sea la principal. Si esa cuenta no tiene la sesión iniciada en el navegador, Google te pedirá entrar con ella una vez.</li>
+          <li><b>Classroom:</b> deja vacía la cuenta fija para usar el perfil activo de Classroom. Para cambiarlo, abre Classroom, usa el avatar para seleccionar una cuenta y sincroniza. En este apartado se muestra el correo detectado.</li>
           <li><b>Leer tareas desde:</b> solo se traen las tareas con fecha a partir de este día (por defecto el 1 de septiembre de 2026, inicio de curso). Las tareas sin fecha se muestran siempre.</li>
           <li><b>Electude:</b> copia la dirección de la página donde inicias sesión. En Jesuïtes El Clot es <code>https://clotfje.electude.eu/srestore</code>.</li>
           <li>Pulsa <b>Guardar</b> y comprueba con los enlaces «Abrir ↗» que cada uno lleva a su sitio.</li>
@@ -1465,14 +1468,23 @@ function openTaskDocument(task, editor){
     refresh();cancel.hidden=false;status.textContent='Redactando en '+MiEstudioTaskAI.languageName(language.value)+'…';
     try{
       const raw=await new MiEstudioTaskAI.Composer().generate({config:{...cfg},language:language.value,format:format.value,details:details.value,task,statement:statement.value,draft:snapshot.text,images,attachment,slots,collectRequired:true,userData:[...confirmed.values()],signal:controller.signal});
-      if(taskAutofillJob!==job||!dialog.open||paper.snapshot().html!==snapshot.html)return;
+      if(taskAutofillJob!==job||!dialog.open)return;
+      if(paper.snapshot().html!==snapshot.html){
+        status.textContent='El documento cambió mientras se redactaba. Vuelve a pulsar Autocompletar para usar la última versión.';return;
+      }
       if(store.get(draftKey)!==localBefore){status.textContent='Hay una edición más reciente. Reabre el documento para continuar desde ella.';return;}
       const result=MiEstudioTaskAI.completionResult(raw);
       if(result.fields){
-        paper.markMissing?.(result.fields.map(field=>field.index).filter(index=>index!==null));
+        const indices=result.fields.map(field=>field.index).filter(index=>index!==null);
+        const filled=slots&&result.text?paper.fillSlots(result.text,indices):0;
+        if(!slots&&result.text)paper.append(result.text);
+        if(!result.text)paper.markMissing?.(indices);
+        if(result.text&&(filled||!slots)){
+          lastAddition={before:snapshot.html,after:paper.snapshot().html};undo.hidden=false;
+        }
         askForData(result.fields);
         focusRequired=true;
-        status.textContent='Rellena los datos obligatorios de la hoja de datos.';
+        status.textContent=filled?`${filled} de ${slots} huecos completados. Faltan datos en la hoja lateral.`:result.text&&!slots?'Se ha escrito la parte que se puede completar. Faltan datos en la hoja lateral.':'Rellena los datos obligatorios de la hoja de datos.';
         return;
       }
       if(!result.text||(!slots&&/\[(?:PENDIENTE|POR REVISAR)\]/i.test(result.text)))throw new Error('La IA dejó datos sin completar. Añade el material o los datos que falten y vuelve a intentarlo.');
@@ -1720,7 +1732,15 @@ function renderHelp(){
 function renderCfg(){
   renderHelp();
   $('#pMoodle').value = cfg.moodleUrl; $('#pClass').value = cfg.classroomUrl; $('#pElec').value = cfg.electudeUrl; $('#pEmail').value = cfg.classroomEmail || ''; $('#pFrom').value = cfg.syncFrom || '';
+  const account=data.classroom?.account||'';
+  $('#pClassAccount').textContent=account?'Última cuenta detectada: '+account:'La cuenta se detecta al sincronizar.';
+  $('#useClassAccount').hidden=!account||account.toLowerCase()===cfg.classroomEmail?.toLowerCase();
 }
+$('#useClassAccount').onclick=()=>{
+  if(!data.classroom?.account)return;
+  $('#pEmail').value=data.classroom.account;
+  $('#pSave').click();
+};
 $('#pSave').onclick = () => {
   const mo = normUrl($('#pMoodle').value).replace(/\/(my|course|login|mod|user|admin)(\/.*)?$/i, '').replace(/\/+$/, '');
   const cl = normUrl($('#pClass').value), el = normUrl($('#pElec').value);
@@ -2493,6 +2513,17 @@ function __msSync(APP, OPTS){
       /* ---------- CLASSROOM ---------- */
       if(/(^|\.)classroom\.google\.com$/.test(h)){
         const u = (location.pathname.match(/^\/u\/\d+/) || [''])[0];
+        const activeEmail=()=>{
+          const emails=new Set();
+          for(const node of document.querySelectorAll('a[href*="accounts.google.com/SignOutOptions"], [aria-label*="Google"], [title*="Google"]')){
+            if(!node.getClientRects().length)continue;
+            const label=[node.getAttribute('aria-label'),node.getAttribute('title')].filter(Boolean).join(' ');
+            if(!/accounts\.google\.com\/SignOutOptions/i.test(node.getAttribute('href')||'')&&!/google account|cuenta de google|compte de google|conta do google|compte google|google.konto|account google/i.test(label))continue;
+            for(const mail of label.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi)||[])emails.add(mail.toLowerCase());
+          }
+          return emails.size===1?[...emails][0]:'';
+        };
+        const beforeAccount=activeEmail();
         const now = Date.now();
         const read = () => [...document.querySelectorAll('li')].filter(li => li.querySelector('a[href*="/details"]')).map(li => {
           const a = li.querySelector('a[href*="/details"]'), href = a.getAttribute('href');
@@ -2522,9 +2553,11 @@ function __msSync(APP, OPTS){
         const rank = {graded: 4, submitted: 3, missing: 2, pending: 1}, byId = {};
         all.forEach(t => { const o = byId[t.id]; if(!o || rank[t.status] > rank[o.status]) byId[t.id] = t; });
         const tasks = Object.values(byId).filter(t => !(t.due && t.due < FROM));
-        const acc = ([...document.querySelectorAll('[aria-label*="@"]')].map(e => (e.getAttribute('aria-label').match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/) || [])[0]).find(Boolean)) || '';
+        const acc=activeEmail()||beforeAccount;
+        if(beforeAccount&&acc!==beforeAccount){say('Mi Estudio: la cuenta de Classroom cambió durante la lectura. Vuelve a sincronizar.');return;}
+        const accountIndex=(location.pathname.match(/^\/u\/(\d+)(?:\/|$)/)||[])[1]||'';
         const courses = [...document.querySelectorAll('a[href]')].filter(x => new RegExp('^' + u + '/c/[^/]+$').test(x.getAttribute('href'))).map(x => ({id: x.getAttribute('href').split('/c/')[1], name: (x.textContent || '').trim().replace(/^[A-Z]\s*/, ''), url: 'https://classroom.google.com' + x.getAttribute('href')})).filter((c, i, arr) => c.name && arr.findIndex(z => z.id === c.id) === i);
-        return go({src: 'classroom', at: Date.now(), account: acc, tasks, courses});
+        return go({src: 'classroom', at: Date.now(), account: acc, accountIndex, tasks, courses});
       }
       /* ---------- ELECTUDE ---------- */
       if(/(^|\.)electude\./.test(h)){
@@ -2558,12 +2591,20 @@ function importData(d){
   const clean = v => typeof v === 'string' ? v.slice(0, 500) : v;
   const okUrl = u => typeof u === 'string' && /^https:\/\//.test(u) ? u : '';
   const FROMTS = fromTs();
-  if(d.src === 'classroom' && typeof d.account === 'string' && !cfg.classroomEmail && /@/.test(d.account) && !/@(gmail|googlemail)\.com$/i.test(d.account)){ cfg.classroomEmail = d.account.slice(0, 120); saveCfg(); }
+  const account=d.src==='classroom'&&typeof d.account==='string'&&d.account.length<=120&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.account)?d.account.toLowerCase():'';
+  const accountIndex=d.src==='classroom'&&typeof d.accountIndex==='string'&&/^\d{1,4}$/.test(d.accountIndex)?d.accountIndex:'';
+  if(account&&cfg.classroomEmail&&account!==cfg.classroomEmail.toLowerCase()){
+    const warning='La cuenta detectada de Classroom es '+account+'. Selecciona la prevista o cambia el correo en Ajustes.';
+    if(extBusy)extNotes.push('⚠️ '+warning);
+    msg(esc(warning),'err');
+    return false;
+  }
   const previous=data[d.src];
-  data[d.src] = {via: 'marcador', at: d.at || Date.now(),
+  data[d.src] = {via: 'marcador', at: d.at || Date.now(),...(account?{account}:{}),...(accountIndex?{accountIndex}:{}),
     tasks: d.tasks.slice(0, 300).filter(t => !(typeof t.due === 'number' && FROMTS && t.due < FROMTS)).map(t => ({id: d.src[0] + 's' + clean(String(t.id)), src: d.src, title: clean(t.title) || '(sin título)', desc: typeof t.desc==='string'?t.desc.slice(0,12000):'', attachments:taskAttachments(t.attachments), course: clean(t.course) || '', due: typeof t.due === 'number' ? t.due : null, dueText: clean(t.dueText) || '', url: okUrl(t.url), kind: clean(t.kind) || '', action: clean(t.action) || '', status: ['pending', 'missing', 'submitted', 'graded'].includes(t.status) ? t.status : undefined, grade: typeof t.grade === 'string' ? t.grade.slice(0, 20) : '', late: !!t.late && (t.status === 'missing' || (typeof t.due === 'number' && t.due < Date.now()))})),
     courses: (d.courses || []).slice(0, 100).map(c => ({id: clean(String(c.id)), name: clean(c.name), url: okUrl(c.url)}))};
-  if(d.partial===true&&previous?.via==='marcador'){
+  const sameAccount=d.src!=='classroom'||(account?account===previous?.account:!previous?.account&&accountIndex===(previous?.accountIndex||''));
+  if(d.partial===true&&previous?.via==='marcador'&&sameAccount){
     for(const list of ['tasks','courses']){
       const items=new Map((previous[list]||[]).map(item=>[item.id,item]));
       for(const item of data[d.src][list]){
@@ -2587,8 +2628,8 @@ window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
 const isGecko = () => /Firefox\//.test(navigator.userAgent);
 const extZip = () => isGecko() ? 'mi-estudio-extension-firefox.zip' : 'mi-estudio-extension.zip';
 /* ---------- avisos de versión nueva (lee version.json de GitHub) ---------- */
-const APP_VERSION = '2026.12.11.2';
-let LATEST = {app: APP_VERSION, extension: '2.3.8'};
+const APP_VERSION = '2026.12.11.3';
+let LATEST = {app: APP_VERSION, extension: '2.3.9'};
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
 const extOutdated = () => !!extVersion && vLess(extVersion, LATEST.extension);
 async function checkVersions(){

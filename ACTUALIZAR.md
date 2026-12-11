@@ -1,12 +1,22 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.11.2** · Extensión **2.3.8**
+Web **2026.12.11.3** · Extensión **2.3.9**
+
+## Classroom y tareas
+
+En **Ajustes → Tus plataformas**, deja vacío el correo fijo para sincronizar la cuenta activa de Classroom. Ahí verás el último correo que la extensión detectó. El editor puede completar una parte del documento y solicitar en la hoja lateral los datos que sigan pendientes.
 
 ## Cambios en Electude
 
+- Elige una espera rápida de 0–2 s, normal de 7–15 s, lenta de 20–35 s o personalizada. La espera empieza al recibir la respuesta del modelo.
+- Las preguntas de opción única se revisan en Preciso. Los puntos en el dibujo se contrastan con sus etiquetas y una segunda lectura cuando hace falta.
 - En las actividades de arrastrar, cada pieza y su destino tienen el mismo número en la página.
 - Cuando cada fila tiene cruz y tic, **Resultado** muestra dos columnas y evalúa cada afirmación. También se recuperan los círculos de bajo contraste o unidos al texto en la captura.
 - **Pasar solo** detecta el recuadro verde de corrección y avanza tras 0,50 s si el botón siguiente está disponible.
+
+## Guía pública
+
+La [guía](guia/) incluye un bloque de AdSense preparado para un dominio separado. Consulta [cómo activarlo](guia/ACTIVAR-ANUNCIOS.md).
 
 ## Conectar OneDrive y Outlook
 

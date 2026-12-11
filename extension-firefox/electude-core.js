@@ -2,6 +2,7 @@
 ((scope) => {
   'use strict';
   const DEFAULTS = Object.freeze({enabled: false, min: 7, max: 15});
+  const FILL_PRESETS=Object.freeze({quick:Object.freeze({min:0,max:2}),normal:Object.freeze({min:7,max:15}),slow:Object.freeze({min:20,max:35})});
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[«»"“”.,;:¿?¡!()]/g, '').replace(/\s+/g, ' ').trim();
   function range(min, max){
     if(String(min).trim() === '' || String(max).trim() === '') return {error: 'Indica el tiempo mínimo y el máximo.'};
@@ -11,8 +12,13 @@
   }
   function settings(value){
     const v = value && typeof value === 'object' ? value : {};
-    const r = range(v.min ?? DEFAULTS.min, v.max ?? DEFAULTS.max);
-    return {enabled: v.enabled === true, min: r.error ? DEFAULTS.min : r.min, max: r.error ? DEFAULTS.max : r.max};
+    const saved=v.customRange&&range(v.customRange.min,v.customRange.max);
+    const customRange=saved&&!saved.error?saved:null;
+    const r = Object.hasOwn(FILL_PRESETS,v.preset)?FILL_PRESETS[v.preset]:
+      v.preset==='custom'&&customRange?customRange:range(v.min ?? DEFAULTS.min, v.max ?? DEFAULTS.max);
+    return {enabled: v.enabled === true, min: r.error ? DEFAULTS.min : r.min, max: r.error ? DEFAULTS.max : r.max,
+      ...((v.preset==='custom'||Object.hasOwn(FILL_PRESETS,v.preset))?{preset:v.preset}:{}),
+      ...(customRange?{customRange}:{})};
   }
   const delay = (value, random = Math.random) => {
     const s = settings(value), n = Math.max(0, Math.min(1, random()));
@@ -214,14 +220,37 @@
     const {heading,items,found}=matching[0];
     return new Map(found.map(row=>[row.id,{value:true,quote:`${heading} ${items.get(factorText(row.text))}`,why:'Figura en la lista de factores de la lección.'}]));
   }
+  function explicitFunction(question, theory){
+    const normalizeFunction=text=>normalize(text).replace(/[’‘]/g,"'").replace(/^de\s+|^d'/,'');
+    const match=normalizeFunction(question).match(/^(?:quina es la funcio|cual es la funcion)\s+(?:de la\s+|del\s+|de l'|de\s+)(.+)$/);
+    if(!match)return null;
+    const subject=match[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const pattern=new RegExp("^(?:(?:la|el) |l')?"+subject+" (?:te la funcio|tiene la funcion) (?:de |d')");
+    const candidates=String(theory||'').split(/[.!?;\n]+/).flatMap(line=>{
+      const quote=line.replace(/^\s*[-•]\s*/, '').trim(), normalized=normalizeFunction(quote);
+      if(!pattern.test(normalized))return [];
+      const answer=normalized.replace(pattern,'').split(/\s+(?:i|y)\s+(?:la|el)\s+(?:primera|segona|segunda|tercera|primer|segon|segundo|tercer)\b/,1)[0].trim();
+      return answer?{answer,quote,normalize:normalizeFunction}:null;
+    }).filter(Boolean);
+    if(!candidates.length||candidates.some(item=>item.answer!==candidates[0].answer))return null;
+    return candidates[0];
+  }
+  function functionChoice(question,theory,choices){
+    const fact=explicitFunction(question,theory);
+    if(!fact)return null;
+    const matches=choices.filter(choice=>fact.normalize(choice.text)===fact.answer);
+    return matches.length===1?{id:matches[0].id,quote:fact.quote}:null;
+  }
   function assessVF(value, context){
     if(!context || !(context.rows || []).length) return {ok: true, rows: []};
     const parsed = parse(value), theory = quoteText(context.theory), known = new Set(context.rows.map(r => r.id));
     const metadata = [...parsed.evidence, ...parsed.confidence, ...parsed.transcripts, ...parsed.orientations];
     const extra = metadata.some(m => !known.has(m.id))||parsed.vfs.some(answer=>answer.id&&!known.has(answer.id));
     const listed=context.observation?new Map():listedFactors(context);
+    const fact=context.observation?null:explicitFunction(context.question,context.theory);
     const rows = context.rows.map(row => {
-      const direct=listed.get(row.id);
+      const exact=fact&&fact.normalize(row.text)===fact.answer;
+      const direct=listed.get(row.id)||(exact?{value:true,quote:fact.quote,why:'La lección indica esta función explícitamente.'}:null);
       if(direct)return {id:row.id,...direct,supported:true,confidence:'ALTA',ok:true,direct:true,reason:''};
       const answers = parsed.vfs.filter(a => resolve(a, context.rows)?.id === row.id && (!a.id||!a.text||normalize(a.text)===normalize(row.text)));
       const evidence = parsed.evidence.filter(a => a.id === row.id), confidence = parsed.confidence.filter(a => a.id === row.id);
@@ -232,20 +261,29 @@
       const specific=[...rowWords].filter(word=>!genericReasonWords.has(word));
       const distinctive=specific.length?specific:[...rowWords];
       const relates=words=>distinctive.some(word=>words.has(word));
-      const related=relates(quoteWords);
+      const contrastsFunction=answers.length===1 && answers[0].value===false && fact &&
+        quoteText(fact.quote).includes(clean) && fact.normalize(quote).includes(fact.answer) &&
+        fact.normalize(answers[0].why).includes(fact.answer);
+      const related=relates(quoteWords)||contrastsFunction;
       const supported = !context.observation&&evidence.length === 1 && clean.length >= 12 && clean.split(' ').length >= 3 && theory.includes(clean)&&related;
       const certain = confidence.length === 1 && confidence[0].value === 'ALTA';
       const reason = context.observation ? 'El cambio de esta pieza no se distingue en la comparación.' : answers.length !== 1 ? 'Falta una respuesta única para esta fila.' : !supported ? 'Falta una cita de la lección relacionada con esta afirmación.' : !certain||parsed.lowConfidence ? 'La confianza de esta fila no es alta.' : !answers[0].why.trim() ? 'Falta explicar cómo se relaciona la evidencia con esta frase.' : '';
       const suggestions=parsed.orientations.filter(item=>item.id===row.id);
-      const hint=suggestions[0], whyWords=evidenceWords(hint?.why);
+      const candidate=answers[0];
+      const inferred=(!context.observation&&candidate?.why&&confidence.length<=1&&confidence[0]?.value!=='BAJA')
+        ?{value:candidate.value,why:candidate.why,confidence:confidence[0]?.value||'MEDIA',observation:false}:null;
+      const hint=suggestions[0]||inferred, whyWords=evidenceWords(hint?.why);
       const explains=hint?.why.length>=24&&relates(whyWords)&&
         [...whyWords].some(word=>!rowWords.has(word)&&!genericReasonWords.has(word))&&
         !/\b(?:quizas|tal vez|podria|podrian|es posible que|depende del modelo)\b/.test(normalize(hint.why))&&
         (!context.observation||/\b(?:antes|abans|before)\b.+\b(?:despues|despres|after)\b/.test(normalize(hint.why)));
-      const orientation=reason&&!supported&&!parsed.lowConfidence&&!extra&&suggestions.length===1&&hint.confidence==='ALTA'&&
-        hint.observation===Boolean(context.observation)&&(!evidence.length||evidence.length===1&&normalize(quote)==='sin apoyo')&&answers.length<=1&&answers.every(answer=>answer.value===hint.value)&&
+      const orientation=reason&&!parsed.lowConfidence&&!extra&&hint&&suggestions.length<=1&&confidence.length<=1&&
+        hint.confidence!=='BAJA'&&confidence[0]?.value!=='BAJA'&&
+        hint.observation===Boolean(context.observation)&&
+        (!evidence.length||evidence.length===1&&(normalize(quote)==='sin apoyo'||theory.includes(clean)&&Boolean(clean)))&&
+        answers.length<=1&&answers.every(answer=>answer.value===hint.value)&&
         explains
-        ? {value:hint.value,why:hint.why}:undefined;
+        ? {value:hint.value,why:hint.why,confidence:hint.confidence}:undefined;
       return {id: row.id, value:reason?undefined:answers[0].value, why:reason?'':answers[0].why, supported, confidence: confidence[0]?.value || 'SIN INDICAR', quote, reason, ok: !reason, orientation, transcript};
     });
     const uncertain = parsed.lowConfidence || /^\s*FIABILIDAD\s*:\s*MEDIA\b/im.test(String(value));
@@ -256,7 +294,7 @@
     const decisions=new Map(assessVF(value,context).rows.map(row=>[row.id,row]));
     return context.rows.filter(row=>{
       const decision=decisions.get(row.id);
-      return !decision.direct&&(precise||(!decision.ok&&!decision.orientation));
+      return !decision.direct&&(precise||!decision.ok&&(!context.observation||!decision.orientation));
     });
   }
   function reconcileVF(first, context, second, reviewContext){
@@ -279,7 +317,7 @@
         supported++;
         result.push(`VF: [${id}] => ${row.value?'V':'F'} | ${row.why}`,`APOYO: [${id}] => ${row.quote}`,`CONFIANZA: [${id}] => ALTA`);
       }else if(row.orientation){
-        result.push(`${context.observation?'OBSERVACIÓN':'ORIENTACIÓN'}: [${id}] => ${row.orientation.value?'V':'F'} | ALTA | ${row.orientation.why}`);
+        result.push(`${context.observation?'OBSERVACIÓN':'ORIENTACIÓN'}: [${id}] => ${row.orientation.value?'V':'F'} | ${row.orientation.confidence} | ${row.orientation.why}`);
       }
       return result;
     });
@@ -352,7 +390,7 @@
     if(['input','change','pointerdown'].includes(event.type))return event.type!=='pointerdown'||event.button===undefined||event.button===0;
     return event.type==='keydown'&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!['Tab','Escape','Shift','Control','Alt','Meta','CapsLock','PageUp','PageDown','Home','End'].includes(event.key);
   }
-  const exported = {DEFAULTS, normalize, range, settings, delay, reference, parse, resolve, plan, display, needsVision, observationInstruction, observationQuestion, pointQuestion, dragQuestion, visibleQuiz, feedback, feedbackColor, adaptFields, repeatsRejected, completed, truthLabel, truthPair, assessVF, vfReviewRows, reconcileVF, lessonContext, vfPacket, isPrecise, matchesMode, Countdown, Scheduler, questionText,structureKey,editsAnswer};
+  const exported = {DEFAULTS, FILL_PRESETS, normalize, range, settings, delay, reference, parse, resolve, plan, display, needsVision, observationInstruction, observationQuestion, pointQuestion, dragQuestion, visibleQuiz, feedback, feedbackColor, adaptFields, repeatsRejected, completed, truthLabel, truthPair, assessVF, vfReviewRows, reconcileVF, lessonContext, vfPacket, functionChoice, isPrecise, matchesMode, Countdown, Scheduler, questionText,structureKey,editsAnswer};
   scope.MiEstudioElectude = exported;
   if(typeof module !== 'undefined' && module.exports) module.exports = exported;
 })(globalThis);

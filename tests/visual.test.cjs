@@ -3,6 +3,14 @@ const assert = require('node:assert/strict');
 const V = require('../extension-chrome/electude-visual.js');
 const Core = require('../extension-chrome/electude-core.js');
 const viewport={width:1000,height:800}, hotspots=[{id:'H1',x:120,y:200},{id:'H2',x:350,y:500}];
+test('un dibujo mantiene el orden solicitado, contrasta IDs y aprovecha las etiquetas de Electude',()=>{
+ const points=[...hotspots,{id:'H3',x:440,y:600,label:'Válvula'}];
+ const first=[{label:'Bobina',id:'H1'},{label:'Depósito',id:'H2'},{label:'Válvula',id:'H1'}];
+ const second=[{label:'Dipòsit',id:'H1'},{label:'Bobina',id:'H1'},{label:'Depósito',id:'H1'}];
+ const result=V.verifiedPoints(first,second,points,['Depósito','Válvula','Bobina']);
+ assert.deepEqual(result.rejected,[1]);
+ assert.deepEqual(result.mapped.map(p=>[p.number,p.target.id]),[[2,'H3'],[3,'H1']]);
+});
 test('el arrastre conserva el hueco asignado a cada pieza aunque salgan desordenadas',()=>{
   assert.equal(Core.dragQuestion("Arrossega i deixar anar els passos a la seqüència correcta"),true);
   assert.equal(Core.dragQuestion('Arrastra la imagen para girarla'),false);

@@ -314,7 +314,11 @@
       markMissing(indices){
         if(indices.length)updateSlots(new Map(),index=>indices.includes(index));
       },
-      fillSlots(text){selectTab('document');return updateSlots(slotAnswers(text),()=>true);},
+      fillSlots(text,blocked=[]){
+        const answers=slotAnswers(text);
+        for(const index of blocked)answers.delete(index);
+        selectTab('document');return updateSlots(answers,()=>true);
+      },
       append(text){
         selectTab('document');
         const block=document.createElement('div');

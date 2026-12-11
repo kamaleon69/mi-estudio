@@ -24,6 +24,13 @@ test('el resultado distingue un documento final de los datos imprescindibles',()
  assert.deepEqual(T.completionResult('DOCUMENTO:\nRespuesta final'),{text:'Respuesta final'});
  assert.throws(()=>T.completionResult('DATOS_REQUERIDOS: {'),/lista de datos/);
 });
+test('el editor puede recibir texto parcial y campos obligatorios en la misma respuesta',()=>{
+ const output={text:'HUECO 1: Descripción preparada.',fields:[{label:'Medición',slot:2,help:'En voltios'}]};
+ const result=T.completionResult('AVANCE: '+JSON.stringify(output));
+ assert.equal(result.text,output.text);
+ assert.deepEqual(result.fields,[{key:'medicion',label:'Medición',help:'En voltios',index:2}]);
+ assert.match(T.prompt({...base,collectRequired:true}).instructions,/AVANCE/);
+});
 test('se ofrecen los datos guardados al reconocer el mismo campo en castellano o catalán',()=>{
  const pending=T.completionResult('DATOS_REQUERIDOS: [{"label":"Nom i cognoms"},{"label":"Curs"}]');
  assert.equal(T.savedField({'nombre completo':'Anna Martí'},pending.fields[0].key),'Anna Martí');

@@ -64,9 +64,31 @@ test('la orientación aporta una hipótesis manual y no se convierte en una orde
  const review=C.assessVF(value,data);
  assert.equal(review.ok,false);
  assert.equal(review.rows[0].value,undefined);
- assert.deepEqual(review.rows[0].orientation,{value:false,why:'El voltímetro mide la diferencia de potencial entre dos puntos.'});
+ assert.deepEqual(review.rows[0].orientation,{value:false,why:'El voltímetro mide la diferencia de potencial entre dos puntos.',confidence:'ALTA'});
  assert.deepEqual(C.parse(value).vfs,[]);
  assert.equal(C.plan(C.parse(value),{vfs:data.rows},review).ok,false);
+});
+test('una función explícita permite confirmar la opción exacta y verificar por contraste las falsas',()=>{
+ const question='Quina és la funció de la primera etapa?';
+ const theory="La primera etapa té la funció d'obrir el dipòsit i la segona és l'activació. La segona etapa té la funció d'escalfar el gas.";
+ const rows=['Escalfar el gas.','Detectar el moviment.','Activar la segona etapa.','Obrir el dipòsit.'].map((text,index)=>({id:'V'+(index+1),text}));
+ const context={question,theory,rows};
+ const verdict=rows.slice(0,3).map(({id})=>`VF: [${id}] => F | La primera etapa té la funció d'obrir el dipòsit.\nAPOYO: [${id}] => La primera etapa té la funció d'obrir el dipòsit\nCONFIANZA: [${id}] => ALTA`).join('\n');
+ const reviewed=C.assessVF(verdict,context);
+ assert.deepEqual(reviewed.rows.map(row=>row.value),[false,false,false,true]);
+ assert.equal(reviewed.ok,true);
+ const choices=rows.map(({id,text})=>({id:id.replace('V','O'),text}));
+ assert.equal(C.functionChoice(question,theory,choices).id,'O4');
+ assert.equal(C.functionChoice(question,theory+" La primera etapa té la funció d'escalfar el gas.",choices),null);
+});
+test('una inferencia por fila queda orientativa y mantiene la misma prioridad en la revisión',()=>{
+ const data={question:'Què mesura?',rows:[{id:'V1',text:'El voltímetro mide la corriente.'}],theory:''};
+ const value='VF: [V1] => F | El voltímetro mide la diferencia de potencial.\nCONFIANZA: [V1] => MEDIA';
+ const review=C.assessVF(value,data);
+ assert.equal(review.rows[0].orientation?.value,false);
+ assert.equal(review.ok,false);
+ assert.deepEqual(C.vfReviewRows(value,data,false),data.rows);
+ assert.equal(C.assessVF(C.reconcileVF(value,data,value,data),data).rows[0].orientation?.confidence,'MEDIA');
 });
 test('la orientación exige una explicación relacionada, alta confianza y una decisión única',()=>{
  const data={question:'¿Qué indica el voltímetro?',rows:[{id:'V1',text:'El voltímetro mide la corriente.'}],theory:''};

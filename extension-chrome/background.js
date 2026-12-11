@@ -40,7 +40,7 @@ function handleMessage(m, sender, reply){
   if(m?.type==='setupComplete'&&isInternal(sender)){access.finish().then(reply);return true;}
   if(m?.type==='setupStart'&&isInternal(sender)){access.start().then(reply);return true;}
   if(m?.type==='createErrorReport'&&sender.tab&&/^https:\/\/[^/]*\.electude\.eu\//.test(sender.tab.url||'')){saveErrorReport(m,sender).then(reply,error=>reply({error:error.message}));return true;}
-  if(m?.type==='sync'&&sender.tab){runSync(sender.tab.id,m);reply({accepted:true});}
+  if(m?.type==='sync'&&sender.tab){runSync(sender.tab.id,m,sender.tab.windowId);reply({accepted:true});}
   if(m?.type==='syncCancel'&&syncJob&&sender.tab?.id===syncJob.owner){
     cancelSync(syncJob).then(()=>reply({cancelled:true}),error=>reply({error:error.message}));
     return true;
@@ -310,7 +310,13 @@ async function elecShot(tab, request = {}){
     if(!after || after.id !== tab.id || after.url !== before.url) return {dataUrl: null, needActive: true};
   }catch(e){ return {dataUrl: null, needPerm: true}; }
   const previewDataUrl=request.drawingPreview?dataUrl:null;
-  let hotspots = [], screenRows = [];
+  let hotspots = [], screenRows = [], detailDataUrl=null;
+  const toDataUrl=async canvas=>{
+    const blob = await canvas.convertToBlob({type: 'image/jpeg', quality: .88});
+    const bytes = new Uint8Array(await blob.arrayBuffer()); let binary = '';
+    for(let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return 'data:image/jpeg;base64,' + btoa(binary);
+  };
   try{
     const bmp = await createImageBitmap(await (await fetch(dataUrl)).blob());
     try{
@@ -340,13 +346,21 @@ async function elecShot(tab, request = {}){
           context.fillStyle='#fff'; context.fillText(id,x+3,y+5);
         }
       }
-      const blob = await canvas.convertToBlob({type: 'image/jpeg', quality: .88});
-      const bytes = new Uint8Array(await blob.arrayBuffer()); let binary = '';
-      for(let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-      dataUrl = 'data:image/jpeg;base64,' + btoa(binary);
+      dataUrl = await toDataUrl(canvas);
+      if(request.pointDetail&&hotspots.length){
+        const detail=globalThis.MiEstudioVisual.drawingPreview(hotspots.map((target,number)=>({target,number})),request.regions,viewport);
+        const box=detail?.crop;
+        if(box && box.width*box.height<790000){
+          const x=box.x*canvas.width/1000,y=box.y*canvas.height/1000,w=box.width*canvas.width/1000,h=box.height*canvas.height/1000;
+          const zoom=Math.min(1.6,1800/Math.max(w,h));
+          const close=new OffscreenCanvas(Math.round(w*zoom),Math.round(h*zoom));
+          close.getContext('2d').drawImage(canvas,x,y,w,h,0,0,close.width,close.height);
+          detailDataUrl=await toDataUrl(close);
+        }
+      }
     }finally{ bmp.close(); }
   }catch(e){ /* La captura original sigue disponible, pero no se inventan puntos. */ }
-  return {dataUrl, hotspots, screenRows, previewDataUrl};
+  return {dataUrl, hotspots, screenRows, previewDataUrl, detailDataUrl};
 }
 async function verifyVFScreen(tab, message){
   const shot = await elecShot(tab);
@@ -385,11 +399,12 @@ Si puedes verificar una fila en la teoría, usa sus tres líneas:
 VF: [V1] => V | <justificación concreta en una frase>
 APOYO: [V1] => <cita literal breve de 3-25 palabras de la TEORÍA recibida, que respalde la justificación>
 CONFIANZA: [V1] => ALTA
-Si falta una cita pero la pregunta es general y estás seguro por conocimientos técnicos, usa una línea distinta de VF:
+Si falta una cita literal, pero la lección o los conocimientos técnicos permiten deducir una respuesta, usa una línea distinta de VF. Indica ALTA o MEDIA según el apoyo disponible:
 ORIENTACIÓN: [V1] => V | ALTA | <explicación breve que nombre el componente o condición de esta afirmación y explique su función>
-Puedes usar F si puedes explicar qué otra función tiene el componente o qué condición contradice la afirmación. Si depende del vehículo, falta un dato decisivo o dudas del sentido de la frase, usa solo APOYO: [V1] => SIN APOYO y CONFIANZA: [V1] => BAJA. No inventes citas ni confundas orientación con verificación. Las filas marcadas en una captura no aportan evidencia. Usa FIABILIDAD: MEDIA cuando tengas orientaciones razonadas sin citas; reserva BAJA para cuando no se pueda extraer una respuesta defendible.
+Puedes usar F si puedes explicar qué otra función tiene el componente o qué condición contradice la afirmación. Cuando la lección responde literalmente a una pregunta de función, aplica esa misma evidencia a las falsas que atribuyen una función distinta; cita la función que sí realiza el componente y nómbrala en el motivo. Si falta un dato decisivo, indica BAJA para esa fila. No inventes citas. Las filas marcadas en una captura no aportan evidencia. Usa FIABILIDAD: MEDIA cuando tengas orientaciones razonadas sin citas; reserva BAJA para cuando no se pueda extraer una respuesta defendible.
 `;
 function questionPrompt(message, precise){
+  if(message.reviewDrawing)return 'Revisa el dibujo de forma independiente. Usa la lista de piezas en el orden indicado y las etiquetas H de la captura. Cuando una etiqueta de pieza tiene línea guía, síguela hasta el punto de clic. Distingue las piezas contiguas por sus límites y por la descripción de la lección. Escribe PUNTO: nombre literal de la pieza | id=H3 por cada punto que puedas identificar. Conserva los nombres de la lista. Si no puedes distinguir el punto, deja esa pieza sin línea. Una etiqueta H identifica el punto junto al que se dibuja.';
   if(message.drag)return 'Identifica las piezas móviles y sus zonas de destino en la captura completa. Resuelve la correspondencia según el enunciado y la teoría. Para cada pareja que puedas ubicar con seguridad escribe una línea ARRASTRE: texto de la pieza | x1,y1,x2,y2 => x1,y1,x2,y2. El primer rectángulo delimita la pieza y el segundo delimita el hueco exacto para soltarla, sin abarcar la fila entera ni el número que señala el orden. Usa coordenadas enteras de 0 a 1000 relativas al ancho y alto de toda la captura, con origen arriba a la izquierda. Ordena las líneas por el orden visible de los destinos. No repitas piezas ni destinos. Omite las parejas que no se vean completas. Escribe también SECUENCIA: seguida de la solución en texto si es un ejercicio de ordenar. Si no puedes resolverlo con la información disponible, devuelve FIABILIDAD: BAJA.';
   if(message.observation&&message.vf){
     return 'Compara la misma animación en los fotogramas ANTES DE INICI y DESPUÉS DE INICI. Responde por cada ID V del inventario. El campo «captura» vincula un ID V con una fila S del recorte de afirmaciones. Si falta su texto, transcríbelo literalmente con FRASE: [V1] => texto.\n'+
@@ -401,8 +416,9 @@ function questionPrompt(message, precise){
       (message.screenMode==='vf'?'\nEn la captura, S identifica cada fila. Usa el campo «captura» del inventario para relacionarla con su ID V. Si el texto de una fila está vacío, léelo en la imagen y transcríbelo literalmente como FRASE: [V1] => texto. Usa el ID V también para VF, APOYO, CONFIANZA y ORIENTACIÓN. No uses el estado de los botones para deducir la respuesta.':'')+
       '\nTermina con FIABILIDAD: ALTA, MEDIA o BAJA.';
   }
-  if(message.screenMode==='choice')return 'Eres un tutor de automoción. Resuelve la pregunta activa usando la lección y las opciones marcadas con etiquetas S en la captura. Emite MARCA: [S1] por cada opción elegida, con la etiqueta real de la opción. Añade RESPUESTA: con el texto literal. No inventes etiquetas. Si la lección y la imagen no bastan para decidir, indica FIABILIDAD: BAJA y omite MARCA. Termina con POR QUÉ y una explicación breve.';
-  return ELEC_PROMPT + (message.observation?'\nLa captura compara ANTES DE INICI con DESPUÉS DE INICI. Elige una opción solo si el cambio se distingue en ambos fotogramas.':'') + (message.manualQuiz ? '\nPrioriza la sección PREGUNTA VISIBLE PARA RESPONDER A MANO. Usa la captura si está presente. Empieza por RESPUESTA: y la propuesta, seguida de POR QUÉ. No inventes referencias a controles.' : '') + (precise ? '' : '\nSé conciso sin omitir filas, justificaciones ni evidencia.');
+  const review=message.reviewChoice?'\nResuelve la pregunta de forma independiente. Compara las opciones cercanas con la frase de la lección que responde al enunciado. Comprueba toda condición y negación; si no puedes distinguir entre dos opciones indica FIABILIDAD: BAJA.':'';
+  if(message.screenMode==='choice')return 'Eres un tutor de automoción. Resuelve la pregunta activa usando la lección y las opciones marcadas con etiquetas S en la captura. Emite MARCA: [S1] por cada opción elegida, con la etiqueta real de la opción. Añade RESPUESTA: con el texto literal. No inventes etiquetas. Si la lección y la imagen no bastan para decidir, indica FIABILIDAD: BAJA y omite MARCA. Termina con POR QUÉ y una explicación breve.'+review;
+  return ELEC_PROMPT + review + (message.observation?'\nLa captura compara ANTES DE INICI con DESPUÉS DE INICI. Elige una opción solo si el cambio se distingue en ambos fotogramas.':'') + (message.manualQuiz ? '\nPrioriza la sección PREGUNTA VISIBLE PARA RESPONDER A MANO. Usa la captura si está presente. Empieza por RESPUESTA: y la propuesta, seguida de POR QUÉ. No inventes referencias a controles.' : '') + (precise ? '' : '\nSé conciso sin omitir filas, justificaciones ni evidencia.');
 }
 const G_CHAIN = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite'];
 const G_PRECISE = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-flash-latest'];
@@ -657,14 +673,27 @@ async function cancelSync(job){
   job.cancelled=true;
   await Promise.allSettled([...job.tabs.values()].map(id=>api.tabs.remove(id)));
 }
+async function classroomSyncUrl(address,windowId){
+  const requested=new URL(address);
+  if(requested.searchParams.has('authuser')||/^\/u\/\d+(?:\/|$)/.test(requested.pathname))return requested.href;
+  const tabs=await api.tabs.query({url:'https://classroom.google.com/*',...(Number.isInteger(windowId)?{windowId}:{})});
+  const recent=tabs.filter(tab=>tab.url?.startsWith('https://classroom.google.com/'))
+    .sort((a,b)=>Number(!!b.active)-Number(!!a.active)||(b.lastAccessed||0)-(a.lastAccessed||0))[0];
+  const index=recent&&new URL(recent.url).pathname.match(/^\/u\/(\d+)(?:\/|$)/)?.[1];
+  if(index!==undefined)requested.pathname='/u/'+index+requested.pathname;
+  return requested.href;
+}
 async function readSource(job,target,message){
-  const {source,url}=target;
+  const {source}=target;
+  let {url}=target;
   let id,timer;
   const progress=(text,login=false)=>{if(!job.cancelled)tell(job.owner,{type:'MS_EXT_PROGRESS',source,text,login});};
   try{
     if(job.cancelled)return;
     progress('Conectando con '+NAME[source]+'…');
-    const opened=await api.tabs.create({url,active:false});
+    if(source==='classroom')try{url=await classroomSyncUrl(url,job.windowId);}catch{}
+    if(job.cancelled)return;
+    const opened=await api.tabs.create({url,active:false,...(Number.isInteger(job.windowId)?{windowId:job.windowId}:{})});
     id=opened.id;job.tabs.set(source,id);
     const deadline=Date.now()+180000;
     let ready=false, retriedClassroom=false;
@@ -688,6 +717,12 @@ async function readSource(job,target,message){
     const reading=api.scripting.executeScript({target:{tabId:id},world:'MAIN',func:__msSync,args:['__RETURN__',{from:Number(message.from)||0}]});
     const [response]=await Promise.race([reading,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Se agotó el tiempo de lectura.')),90000);})]);
     if(!response?.result)throw new Error('La plataforma no devolvió una lista válida.');
+    if(source==='classroom'){
+      const expected=new URL(url).searchParams.get('authuser'), actual=response.result.account;
+      if(expected?.includes('@')&&actual&&expected.toLowerCase()!==actual.toLowerCase()){
+        throw new Error('Classroom abrió '+actual+'. Selecciona '+expected+' en Google y vuelve a sincronizar.');
+      }
+    }
     if(!job.cancelled)tell(job.owner,{type:'MS_EXT_RESULT',result:{...response.result,src:source}});
   }catch(error){
     if(!job.cancelled)tell(job.owner,{type:'MS_EXT_RESULT',result:{src:source,error:error.message}});
@@ -696,7 +731,7 @@ async function readSource(job,target,message){
     if(id!=null)try{await api.tabs.remove(id);}catch{}
   }
 }
-async function runSync(appTab,message){
+async function runSync(appTab,message,windowId){
   if(syncJob){
     if(syncJob.owner!==appTab){
       tell(appTab,{type:'MS_EXT_RESULT',result:{error:'Ya hay una sincronización abierta en otra pestaña de Mi Estudio.'}});
@@ -704,7 +739,7 @@ async function runSync(appTab,message){
     }
     return;
   }
-  const job={owner:appTab,tabs:new Map(),login:new Set(),cancelled:false};
+  const job={owner:appTab,windowId,tabs:new Map(),login:new Set(),cancelled:false};
   syncJob=job;
   try{
     const targets=syncTargets(message);
@@ -831,6 +866,17 @@ function __msSync(APP, OPTS){
       /* ---------- CLASSROOM ---------- */
       if(/(^|\.)classroom\.google\.com$/.test(h)){
         const u = (location.pathname.match(/^\/u\/\d+/) || [''])[0];
+        const activeEmail=()=>{
+          const emails=new Set();
+          for(const node of document.querySelectorAll('a[href*="accounts.google.com/SignOutOptions"], [aria-label*="Google"], [title*="Google"]')){
+            if(!node.getClientRects().length)continue;
+            const label=[node.getAttribute('aria-label'),node.getAttribute('title')].filter(Boolean).join(' ');
+            if(!/accounts\.google\.com\/SignOutOptions/i.test(node.getAttribute('href')||'')&&!/google account|cuenta de google|compte de google|conta do google|compte google|google.konto|account google/i.test(label))continue;
+            for(const mail of label.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi)||[])emails.add(mail.toLowerCase());
+          }
+          return emails.size===1?[...emails][0]:'';
+        };
+        const beforeAccount=activeEmail();
         const now = Date.now();
         const read = () => [...document.querySelectorAll('li')].filter(li => li.querySelector('a[href*="/details"]')).map(li => {
           const a = li.querySelector('a[href*="/details"]'), href = a.getAttribute('href');
@@ -868,9 +914,11 @@ function __msSync(APP, OPTS){
         const rank = {graded: 4, submitted: 3, missing: 2, pending: 1}, byId = {};
         all.forEach(t => { const o = byId[t.id]; if(!o || rank[t.status] > rank[o.status]) byId[t.id] = t; });
         const tasks = Object.values(byId).filter(t => !(t.due && t.due < FROM));
-        const acc = ([...document.querySelectorAll('[aria-label*="@"]')].map(e => (e.getAttribute('aria-label').match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/) || [])[0]).find(Boolean)) || '';
+        const acc=activeEmail()||beforeAccount;
+        if(beforeAccount&&acc!==beforeAccount){say('Mi Estudio: la cuenta de Classroom cambió durante la lectura. Vuelve a sincronizar.');return;}
+        const accountIndex=(location.pathname.match(/^\/u\/(\d+)(?:\/|$)/)||[])[1]||'';
         const courses = [...document.querySelectorAll('a[href]')].filter(x => new RegExp('^' + u + '/c/[^/]+$').test(x.getAttribute('href'))).map(x => ({id: x.getAttribute('href').split('/c/')[1], name: (x.textContent || '').trim().replace(/^[A-Z]\s*/, ''), url: 'https://classroom.google.com' + x.getAttribute('href')})).filter((c, i, arr) => c.name && arr.findIndex(z => z.id === c.id) === i);
-        return go({src: 'classroom', at: Date.now(), account: acc, tasks, courses,partial});
+        return go({src: 'classroom', at: Date.now(), account: acc, accountIndex, tasks, courses,partial});
       }
       /* ---------- ELECTUDE ---------- */
       if(/(^|\.)electude\./.test(h)){

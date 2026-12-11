@@ -262,6 +262,18 @@
     });
     return {mapped, rejected};
   }
+  function verifiedPoints(first, second, hotspots, requested=[]){
+    const key=text=>String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’‘]/g,"'").replace(/[.!?;:,]/g,'').replace(/\s+/g,' ').trim();
+    const byName=(items,name)=>items.filter(item=>key(item.label)===key(name));
+    const names=requested.length?requested:[...new Map(first.map(item=>[key(item.label),item.label])).values()];
+    const candidates=names.map((label,index)=>{
+      const actual=byName(hotspots,label), a=byName(first,label), b=byName(second,label);
+      const id=actual.length===1?actual[0].id:a.length===1&&b.length===1&&a[0].id&&a[0].id===b[0].id?a[0].id:null;
+      return {label,number:index+1,target:id?hotspots.find(point=>point.id===id):null};
+    });
+    const mapped=candidates.filter(item=>item.target&&candidates.filter(other=>other.target?.id===item.target.id).length===1);
+    return {mapped,rejected:candidates.filter(item=>!mapped.includes(item)).map(item=>item.number),labels:names};
+  }
   function drawingPreview(mapped, regions, viewport){
     const points=mapped.map(({target,number})=>({x:target.x,y:target.y,number}));
     if(!points.length||!viewport?.width||!viewport.height||points.some(p=>!inside(p,{x:0,y:0,width:1000,height:1000})))return null;
@@ -344,7 +356,7 @@
     return pairs.filter(pair => !pairs.some(other => other!==pair &&
       [pair.source,pair.target].some(rect => [other.source,other.target].some(occupied => overlaps(rect,occupied)))));
   }
-  const exported = {inside, purpleDots, inventory, parsePoints, choiceBox, quizRows, mergeVFRows, changedFrame, screenSelections, bindPoints, drawingPreview, frameRect, anchor, position, sameRect, darkFill, readVFPairs,readChoices,dragPairs};
+  const exported = {inside, purpleDots, inventory, parsePoints, choiceBox, quizRows, mergeVFRows, changedFrame, screenSelections, bindPoints, verifiedPoints, drawingPreview, frameRect, anchor, position, sameRect, darkFill, readVFPairs,readChoices,dragPairs};
   scope.MiEstudioVisual = exported;
   if(typeof module !== 'undefined' && module.exports) module.exports = exported;
 })(globalThis);
