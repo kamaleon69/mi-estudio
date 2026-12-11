@@ -1,6 +1,12 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.11.3** · Extensión **2.3.9**
+Web **2026.12.11.4** · Extensión **2.4.0**
+
+## Instalación, IA y avisos de versión
+
+Usa **Añadir IA** en Ajustes o en Electude. Selecciona un proveedor, pega la clave y pulsa **Guardar y usar**. La [guía de instalación](ayuda/activar-extension.html) muestra los pasos para Chrome, Edge, Opera, Firefox y Zen.
+
+Cuando hay una versión nueva, **Pendientes** indica cómo actualizar la web y la extensión. En Electude las instalaciones sin preferencia guardada empiezan en **Rápido**. En ese modo aparecen primero las filas ya respaldadas mientras se comprueban las demás.
 
 ## Classroom y tareas
 
@@ -214,3 +220,12 @@ En 1.12.0, selecciona Rápido y activa Autocompletar. Cambiar de modo durante un
 - Cinco imágenes ampliables dentro de la «i» de instalación, para Chrome/Edge y Firefox/Zen.
 
 Se ejecutaron 128 pruebas con controles y proveedores simulados. Se comprobó también que la lectura visual de la captura adjunta distingue sus selecciones F/V/F; esto no evalúa la verdad técnica de esas frases. Las ilustraciones se han revisado renderizadas. No se ha probado una descarga real de modelo ni esta entrega en tu sesión real de Electude.
+
+## Actualizaciones automáticas de la extensión
+
+- **Chrome y Edge.** Distribuye la extensión por Chrome Web Store y Edge Add-ons. El navegador actualizará las copias instaladas desde la tienda al publicarse las siguientes versiones.
+- **Opera.** La compilación de Chromium es la misma. La carga descomprimida usa el gestor de extensiones de Opera.
+- **Firefox y Zen.** El manifiesto de Firefox apunta a `firefox-updates.json`. Para distribución privada, firma la extensión como no listada en Mozilla y entrega ese XPI una sola vez. Publica los XPI firmados siguientes con el mismo identificador y añade cada versión a `updates`, con `version` y la URL HTTPS `update_link`. El listado empieza vacío hasta que haya un XPI firmado que distribuir. Si prefieres Mozilla Add-ons, prepara el paquete para su canal de tienda y quita el `update_url` propio.
+- El ZIP de GitHub sirve para carga descomprimida o temporal. La guía de la web muestra los pasos mientras se obtiene un canal de distribución firmado.
+
+[Publicar en Chrome](https://developer.chrome.com/docs/extensions/how-to/distribute) · [Actualizar en Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions/update/update-extension) · [Distribuir en Firefox](https://extensionworkshop.com/documentation/publish/self-distribution/)

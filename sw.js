@@ -1,13 +1,13 @@
 // Guarda solo la "carcasa" de la app para que abra rápido y sin conexión.
 // Nunca guarda llamadas a Moodle ni a Google.
-const CACHE = 'mi-estudio-v35';
-const SHELL = ['./', './index.html', './manifest.json', './ai-providers.js', './device.js', './ayuda/instalar-zen.html', './ayuda/activar-extension.html', './privacidad.html', './task-autofill.js', './task-document.js', './task-editor.js', './task-editor.css', './microsoft.js', './microsoft-panel.js', './microsoft-local.js', './microsoft-callback.html', './microsoft-callback.js', './reminders-core.js', './reminders-store.js', './reminders-client.js', './notifications-config.json', './notificaciones/configurar.html', './ayuda/01-descomprimir.svg', './ayuda/02-desarrollador.svg', './ayuda/03-cargar-carpeta.svg', './ayuda/04-firefox-temporal.svg', './ayuda/05-firefox-permanente.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'mi-estudio-v36';
+const SHELL = ['./', './index.html', './manifest.json', './ai-providers.js', './device.js', './browser-install.js', './ayuda/instalacion.js', './web-analytics.js', './ayuda/instalar-zen.html', './ayuda/activar-extension.html', './privacidad.html', './task-autofill.js', './task-document.js', './task-editor.js', './task-editor.css', './microsoft.js', './microsoft-panel.js', './microsoft-local.js', './microsoft-callback.html', './microsoft-callback.js', './reminders-core.js', './reminders-store.js', './reminders-client.js', './notifications-config.json', './notificaciones/configurar.html', './ayuda/01-descomprimir.svg', './ayuda/02-desarrollador.svg', './ayuda/03-cargar-carpeta.svg', './ayuda/04-firefox-temporal.svg', './ayuda/05-firefox-permanente.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k=>k.startsWith('mi-estudio-v')&&k!==CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);

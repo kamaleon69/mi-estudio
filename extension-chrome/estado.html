@@ -1,9 +1,17 @@
 <!doctype html>
-<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Estado de Mi Estudio</title>
-<style>body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#f4f6f9;color:#172033}main{max-width:720px;margin:auto;padding:24px 18px}h1{font-size:26px}.card{padding:18px;margin:16px 0;border:1px solid #d5dfeb;border-radius:14px;background:white}button,a.btn{padding:10px 14px;border:1px solid #b5c5db;border-radius:8px;background:#fff;color:#194d9b;font:inherit;cursor:pointer;display:inline-block;margin:4px 4px 4px 0;text-decoration:none}li{margin:8px 0}#status{white-space:pre-wrap}code{overflow-wrap:anywhere}a{color:#194d9b}</style>
-<main><h1>🧩 Preparación y estado de Mi Estudio</h1><p id="version"></p>
-<div class="card"><h2>Primero, los permisos</h2><p>Concede los permisos antes de comenzar. Hasta que estén listos, la extensión no consulta la IA, captura, sincroniza ni autocompleta respuestas.</p><ul><li><b>Acceso a sitios:</b> permite leer las plataformas y capturar la pestaña activa de Electude al analizar. El navegador puede indicar «todos los sitios» por el permiso necesario para capturas automáticas. También incluye la conexión local a Ollama si lo usas.</li><li><b>Copiar al portapapeles:</b> permite copiar un informe de error cuando pulses su botón. No se lee el portapapeles.</li></ul><div id="status" role="status">Comprobando…</div><button id="refresh">Comprobar de nuevo</button><button id="access">Conceder permisos iniciales</button><button id="start" disabled>Comenzar / volver a la tarea</button><button id="openApp">Abrir Mi Estudio</button></div>
-<div class="card"><h2>Si no aparece el ayudante</h2><ol><li>Comprueba el acceso a Electude con el botón superior. En Zen/Firefox también puedes revisarlo en <code>about:addons</code> → Mi Estudio → Permisos.</li><li>Recarga Mi Estudio y la pestaña de Electude después de actualizar la extensión.</li><li>En Electude pulsa el icono de la extensión para abrir el panel. En «Lectura del ejercicio», pulsa «Leer de nuevo» y comprueba el enunciado y el número de controles.</li><li>Configura tu API en Ajustes de Mi Estudio. Para usar Rápido local, prepara y prueba el modelo en la pantalla de IA local.</li></ol></div>
-<div class="card"><h2>Instalación en Zen</h2><p>Una carga temporal desaparece al reiniciar el navegador. Para conservarla instalada necesitas un XPI firmado por Mozilla. El ZIP fuente no está firmado.</p><a class="btn" href="https://kamaleon69.github.io/mi-estudio/ayuda/instalar-zen.html" target="_blank" rel="noopener">Ver guía de Zen</a> <a class="btn" href="https://kamaleon69.github.io/mi-estudio/ayuda/activar-extension.html" target="_blank" rel="noopener">Ver preparación paso a paso</a></div>
-<p>Al analizar, se envían el texto y, si está permitida, la captura al proveedor de IA que elijas. Tu clave se usa para autenticar esa consulta. Con Ollama se envían al servicio local de tu ordenador. No hay telemetría de uso. <a href="https://kamaleon69.github.io/mi-estudio/privacidad.html" target="_blank" rel="noopener">Más información</a>.</p>
-</main><script src="ai-providers.js"></script><script src="permissions-core.js"></script><script src="estado.js"></script></html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparar Mi Estudio</title>
+<style>body{max-width:620px;margin:auto;padding:24px 18px;font:16px/1.6 system-ui;color-scheme:light dark}button{font:inherit;padding:8px 12px;cursor:pointer;border:1px solid #8995a680;border-radius:9px;margin:4px 3px}#status{white-space:pre-wrap}details{margin:14px 0}summary{cursor:pointer;font-weight:650}</style>
+<main>
+  <h1>Preparar Mi Estudio</h1>
+  <p id="version"></p>
+  <ol><li>Concede los permisos y pulsa <strong>Comenzar</strong>.</li><li>Para usar Electude, abre <strong>Configurar IA</strong> y añade tu clave.</li></ol>
+  <p id="status" role="status">Comprobando…</p>
+  <button id="access">Conceder permisos</button><button id="start" disabled>Comenzar</button><button id="openApp">Configurar IA</button>
+  <details><summary>Si el ayudante no aparece</summary><p>Recarga Electude y pulsa el icono de Mi Estudio. La extensión pide acceso a los sitios para leer las páginas compatibles y al portapapeles para copiar diagnósticos.</p><button id="refresh">Comprobar permisos</button></details>
+  <a href="https://kamaleon69.github.io/mi-estudio/ayuda/activar-extension.html" target="_blank" rel="noopener">Guía de instalación</a> · <a href="https://kamaleon69.github.io/mi-estudio/privacidad.html" target="_blank" rel="noopener">Privacidad</a>
+</main>
+<script src="ai-providers.js"></script><script src="permissions-core.js"></script><script src="estado.js"></script>
+</html>

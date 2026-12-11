@@ -1,34 +1,69 @@
 <!doctype html>
 <html lang="es">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Instalar y probar Mi Estudio</title>
-<style>
-body{margin:0;background:#f4f6f9;color:#172033;font:16px/1.55 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:24px 18px 60px}section{background:white;border:1px solid #d5dfeb;border-radius:14px;padding:18px;margin:18px 0}h1{line-height:1.18}h2{font-size:20px;margin-top:0}a{color:#174f9c}li{margin:.6em 0}img{display:block;max-width:100%;height:auto;margin:12px 0}code{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650}nav{display:flex;flex-wrap:wrap;gap:16px}
-</style>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instalar la extensión de Mi Estudio</title>
+  <style>
+    :root{color-scheme:light dark;--line:#8995a660;--accent:light-dark(#194d9b,#9fc2ff)}
+    body{margin:0 auto;max-width:680px;padding:24px 18px 56px;font:16px/1.6 system-ui,sans-serif}
+    h1{font-size:clamp(1.9rem,6vw,2.9rem);line-height:1.12}h2{font-size:1.15rem;margin-top:0}
+    section{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:12px}
+    label,summary{font-weight:650}summary{cursor:pointer}select,button,a.download{font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:8px}
+    a{color:var(--accent)}a.download{display:inline-block;text-decoration:none}
+    ol{padding-left:22px}li{margin:8px 0}code{overflow-wrap:anywhere}button{cursor:pointer}img{width:100%;height:auto;margin-top:10px}
+  </style>
+  <script defer src="../browser-install.js"></script>
+  <script defer src="instalacion.js"></script>
+</head>
+<body>
 <main>
-<a href="../index.html">← Mi Estudio</a>
-<h1>Instala la extensión y haz la primera prueba</h1>
-<nav aria-label="Pasos"><a href="#instalar">Instalar</a><a href="#permisos">Dar permisos</a><a href="#probar">Probar</a></nav>
-<section id="instalar">
-<h2>Instalar en tu navegador</h2>
-<details open><summary>Chrome o Edge</summary>
-<ol><li>Descarga y extrae el <a href="../mi-estudio-extension.zip" download>ZIP de Chrome y Edge</a>.</li><li>Escribe <code>chrome://extensions</code> o <code>edge://extensions</code> en una pestaña y activa <strong>Modo de desarrollador</strong>.</li><li>Pulsa <strong>Cargar descomprimida</strong> y elige la carpeta donde está <code>manifest.json</code>.</li></ol>
-<img src="03-cargar-carpeta.svg" width="900" height="470" alt="Carpeta que se selecciona al cargar la extensión descomprimida.">
-</details>
-<details><summary>Zen o Firefox</summary><ol><li>Descarga el <a href="../mi-estudio-extension-firefox.zip" download>ZIP de Zen y Firefox</a>.</li><li>Para una prueba temporal, escribe <code>about:debugging#/runtime/this-firefox</code> en el navegador, pulsa <strong>Cargar complemento temporal</strong> y selecciona ese ZIP.</li><li>Para una instalación permanente se necesita un XPI firmado. Consulta los pasos y los mensajes de error en la <a href="instalar-zen.html">guía de Zen y Firefox</a>.</li></ol></details>
-</section>
-<section id="permisos">
-<h2>Preparar permisos y API</h2>
-<ol><li>En la pestaña de preparación de la extensión, pulsa <strong>Conceder permisos iniciales</strong> y acepta el aviso. El acceso a sitios se usa para lectura y captura. El permiso del portapapeles permite copiar informes.</li><li>Pulsa <strong>Comenzar</strong> y recarga las páginas de Mi Estudio y Electude que ya tuvieras abiertas.</li><li>En <strong>Ajustes → Asistentes IA</strong>, elige el proveedor, guarda su clave y selecciona el modelo que quieres usar.</li></ol>
-<p>Si la preparación se cerró, vuelve a abrirla desde <strong>Ajustes → Preparar permisos</strong> o desde las opciones de la extensión.</p>
-</section>
-<section id="probar">
-<h2>Probar cada función</h2>
-<ul><li><strong>Sincronizar.</strong> En Mi Estudio, pulsa <strong>Actualizar → Sincronizar</strong>. Las plataformas se leen en segundo plano. Si aparece <strong>Abrir Moodle</strong> o <strong>Abrir Classroom</strong>, inicia sesión en esa pestaña.</li>
-<li><strong>Lens.</strong> En una web, pulsa el icono de Mi Estudio y abre la lupa. Arrastra sobre la zona que quieres consultar, revisa el recorte y escribe tu pregunta. También puedes seleccionar texto y usar el menú contextual.</li>
-<li><strong>Electude.</strong> Abre el panel desde el icono o la bombilla. Usa <strong>Lectura del ejercicio</strong> para comprobar qué se detectó y después pulsa <strong>Analizar la pregunta</strong>. Activa <strong>Autocompletar</strong> si quieres que rellene una sugerencia válida después del intervalo elegido. Tú compruebas la respuesta.</li>
-<li><strong>Documentos.</strong> Abre <strong>Autocompletar tarea</strong>. Debajo de la barra de formato están la pestaña del documento, <strong>PDF</strong> y <strong>Actividad</strong> con el enunciado y los materiales. Pulsa <strong>Autocompletar</strong>. Si faltan datos obligatorios, la hoja derecha te permite elegir <strong>Solo esta tarea</strong> o <strong>Guardar para próximas tareas</strong> en cada campo. Pulsa <strong>Completar con estos datos</strong> para escribir la respuesta. El texto añadido tiene fondo verde y los huecos pendientes, ámbar. Para escribir también en el campo de respuesta de Classroom, empieza desde <strong>Autocompletar actividad</strong> en la propia actividad.</li></ul>
-</section>
+  <a href="../index.html">Volver a Mi Estudio</a>
+  <h1>Instalar la extensión</h1>
+  <p>Usa un navegador de ordenador. Elige el que tienes abierto.</p>
+  <label for="browser">Navegador</label>
+  <select id="browser">
+    <option value="chrome">Chrome</option><option value="edge">Edge</option><option value="opera">Opera</option>
+    <option value="firefox">Firefox</option><option value="zen">Zen</option>
+  </select>
+  <section id="chromium">
+    <h2>Cargar la carpeta</h2>
+    <ol>
+      <li><a class="download" id="chromiumZip" href="../mi-estudio-extension.zip" download>Descargar ZIP</a> y extraerlo.</li>
+      <li>Abre <code id="browserPage">chrome://extensions</code>. <button type="button" id="copyPage">Copiar dirección</button> Activa <strong>Modo de desarrollador</strong>.</li>
+      <li>Pulsa <strong>Cargar descomprimida</strong> y elige la carpeta que contiene <code>manifest.json</code>.</li>
+    </ol>
+    <p id="copyStatus" role="status"></p>
+    <details><summary>Ver la carpeta que debes elegir</summary><img src="03-cargar-carpeta.svg" width="900" height="470" loading="lazy" alt="La carpeta seleccionada contiene manifest.json, el icono y los archivos de la extensión."></details>
+  </section>
+  <section id="gecko">
+    <h2>Probar en Firefox o Zen</h2>
+    <ol>
+      <li><a class="download" href="../mi-estudio-extension-firefox.zip" download>Descargar ZIP para Firefox y Zen</a>.</li>
+      <li>Abre <code>about:debugging</code> y elige <strong>Este Firefox</strong>.</li>
+      <li>Pulsa <strong>Cargar complemento temporal</strong> y elige el ZIP.</li>
+    </ol>
+    <p>La prueba dura hasta reiniciar el navegador. Para mantenerla instalada, usa un <a href="instalar-zen.html">XPI firmado</a>.</p>
+    <details><summary>Ver imagen</summary><img src="04-firefox-temporal.svg" width="900" height="470" loading="lazy" alt="Botón Cargar complemento temporal en la página de depuración de Firefox."></details>
+  </section>
+  <section id="permisos">
+    <h2>Empezar</h2>
+    <ol>
+      <li>En la pantalla que se abre, pulsa <strong>Conceder permisos</strong> y <strong>Comenzar</strong>.</li>
+      <li>Recarga Mi Estudio y Electude. Para usar la IA, pulsa <strong>Añadir IA</strong>, pega la clave y guarda.</li>
+      <li>En Electude, abre el panel y pulsa <strong>Analizar la pregunta</strong>. Para traer tus tareas, pulsa <strong>Actualizar</strong> en Mi Estudio.</li>
+    </ol>
+  </section>
+  <section id="actualizar">
+    <h2>Actualizar</h2>
+    <p id="updateChromium">Descarga el ZIP nuevo, extrae el contenido en la carpeta anterior y pulsa <strong>Recargar</strong> en el gestor de extensiones. Después recarga Mi Estudio y Electude.</p>
+    <p id="updateGecko">Carga el ZIP nuevo como complemento temporal o instala el XPI firmado de la nueva versión. Después recarga Mi Estudio y Electude.</p>
+    <details>
+      <summary>Cómo se consiguen las actualizaciones automáticas</summary>
+      <p>Una edición publicada en la tienda se actualiza desde el navegador. Firefox también admite actualizar un XPI firmado desde un canal propio. Los ZIP de esta página se actualizan con los pasos de arriba.</p>
+      <p><a href="https://developer.chrome.com/docs/extensions/how-to/distribute">Chrome Web Store</a> · <a href="https://learn.microsoft.com/en-us/microsoft-edge/extensions/update/update-extension">Edge Add-ons</a> · <a href="https://extensionworkshop.com/documentation/publish/self-distribution/">Firefox</a></p>
+    </details>
+  </section>
 </main>
+</body>
 </html>

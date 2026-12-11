@@ -158,9 +158,8 @@ html{scroll-padding-top:calc(var(--header-height,49px) + 70px)}
 main,.card,.row>*{min-width:0}.card,.intro,.meta{overflow-wrap:anywhere}
 button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #ai{position:fixed;top:var(--visual-top,0px);bottom:auto;height:var(--visual-height,100dvh);max-height:var(--visual-height,100dvh)}
-#ai .ai-h{flex-wrap:wrap;flex-shrink:0}#aiSeg{order:3;width:100%;max-width:100%;overflow-x:auto;flex-shrink:0;border-radius:10px}
-#aiSeg button{flex:1;min-height:40px;flex-shrink:0}.seg button.on[data-p=groq]{background:#c2410c;color:#fff}.seg button.on[data-p=openrouter]{background:#6d28d9;color:#fff}
-.aiProviderMobile{display:none}#aiMsgs{min-height:0;overscroll-behavior:contain}#aiInput{min-width:0;width:0;flex:1 1 0}#ai .ai-f{flex-shrink:0}
+.updateGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}.updateGrid h3{margin:.65em 0 .25em}.updateGrid ol{padding-left:22px}.updateGrid code{overflow-wrap:anywhere}#ai .ai-h{flex-wrap:wrap;flex-shrink:0}.aiChatPicker,.aiSettingsRow{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.aiChatPicker select,#lensProvider{width:auto;margin:0;min-width:110px}.aiSettingsRow label{flex:1;min-width:180px}.aiSettingsRow button{min-height:40px}.aiEditor{margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:12px}.aiEditor[hidden],.aiEditor [hidden]{display:none}
+#aiMsgs{min-height:0;overscroll-behavior:contain}#aiInput{min-width:0;width:0;flex:1 1 0}#ai .ai-f{flex-shrink:0}
 #lensBar{max-width:96vw;flex-wrap:wrap;justify-content:center;border-radius:18px}
 @media (max-width:600px){
   body{font-size:16px}header{gap:6px;padding-left:10px;padding-right:10px}header h1{min-width:0;font-size:16px}header .btn{min-height:44px;flex-shrink:0}
@@ -170,7 +169,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
   .row>.btn{max-width:100%}.task{gap:8px}.task .t{overflow-wrap:anywhere}.due{white-space:normal;max-width:8em;font-size:12px}
   #elecOpen,#elecAsk{width:100%;max-width:100%}#elecUrlTxt{overflow-wrap:anywhere}
   dialog{width:100%;max-width:100vw;max-height:calc(100dvh - 16px);margin:auto;border-radius:12px}.dlg-h{padding:12px;flex-wrap:wrap}.dlg-b{padding:12px;overflow-x:auto}
-  #ai{margin:0;border-radius:0}#ai .ai-h strong{display:block}#aiSeg{display:none}.aiProviderMobile{display:block;order:3;flex-basis:100%;margin:0;font-size:12px}.aiProviderMobile select{margin-top:3px}
+  #ai{margin:0;border-radius:0}#ai .ai-h strong{display:block}.aiChatPicker{order:3;flex-basis:100%}.aiChatPicker select{flex:1}
   #ai .ai-f{padding-left:8px;padding-right:8px;gap:6px}#aiMsgs{padding:12px}#aiMode{overflow-wrap:anywhere}.bub{max-width:97%}.bub-actions{flex-wrap:wrap}.bub-actions button{min-height:40px}.att button{width:28px;height:28px;line-height:28px}.att{padding-right:30px}
   #lensHint{max-width:94vw;white-space:normal;text-align:center}#lensBar{width:max-content;max-width:96vw}#lensBar button{min-height:44px}
   .views button{padding:8px 4px;font-size:12.5px;line-height:1.25}.views button .n{display:block;width:max-content;margin:3px auto 0}
@@ -212,6 +211,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
   <div id="globalMsg"></div>
 
   <section id="pend" class="on">
+    <div id="verBanner" aria-live="polite"></div>
     <div class="row" id="pasteRow" style="justify-content:flex-end;margin:-4px 0 8px" hidden><button class="btn small" id="pasteBtn" type="button">📋 Cargar las tareas copiadas</button></div>
     <div class="views" id="views">
       <button data-v="pending" class="on" type="button">📋 Pendientes<span class="n" id="nPending">0</span></button>
@@ -238,7 +238,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       <div style="margin-top:14px"><button class="btn" id="elecAsk" type="button" style="font-size:16px;padding:12px 20px">📸 Preguntar a la IA por la pantalla de Electude</button></div>
       <p class="meta small" id="elecCaptureHelp" style="margin-top:8px">Abre el enunciado en Electude y pulsa el botón: la IA te dirá la opción correcta y por qué.</p>
       <div class="msg info" id="elecMobileNotice" hidden style="text-align:left;margin-top:12px" role="note"><b>El ayudante integrado de Electude no funciona en móvil.</b> El panel lateral, las marcas sobre el dibujo, el automático y Autocompletar requieren la extensión en un ordenador. En este móvil puedes abrir Electude y consultar una captura con el chat de Mi Estudio.</div>
-      <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.3.9):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Elige la espera <b>rápida, normal, lenta o personalizada</b>. El ajuste normal espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Si el ejercicio es de arrastrar, cada pieza y su destino llevan el mismo número. <b>Pasar solo</b> reconoce el recuadro verde y avanza tras medio segundo. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
+      <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.4.0):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Elige la espera <b>rápida, normal, lenta o personalizada</b>. El ajuste normal espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Si el ejercicio es de arrastrar, cada pieza y su destino llevan el mismo número. <b>Pasar solo</b> reconoce el recuadro verde y avanza tras medio segundo. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
     </div>
   </section>
 
@@ -325,6 +325,12 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
   </section>
 
   <section id="cfg">
+    <div class="card" id="trafficConsent" hidden>
+      <strong>Estadísticas de uso</strong>
+      <label class="check"><input id="trafficOptIn" type="checkbox"> Compartir estadísticas de visitas</label>
+      <p class="meta small">Sirven para saber cuántas veces se abre Mi Estudio. Se guardan redes truncadas y contadores durante 30 días. <a href="privacidad.html">Privacidad</a></p>
+    </div>
+
     <div class="card" id="reminderCard">
       <strong>🔔 Avisos de tareas · 8 horas antes</strong>
       <p class="small">Actívalos en el móvil donde quieras recibirlos. Los avisos se envían según las tareas pendientes y fechas sincronizadas en ese dispositivo, incluso con la app cerrada.</p>
@@ -335,32 +341,10 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       <details class="help"><summary><span class="i">i</span> Configurar el servicio de avisos (una vez)</summary><div class="hb"><p>GitHub Pages no ejecuta los envíos. El paquete incluye un servicio push para Cloudflare que hay que publicar una vez; no necesita recibir contraseñas ni claves de IA.</p><label for="reminderService">Dirección del servicio de avisos</label><input id="reminderService" type="url" placeholder="https://mi-estudio-avisos.tu-cuenta.workers.dev" autocomplete="off" autocapitalize="none"><button class="btn" id="reminderSave">Guardar y comprobar servicio</button><p><a href="notificaciones/configurar.html" target="_blank" rel="noopener">Abrir instrucciones de configuración ↗</a></p><p class="small">Al activarlo se envían al servicio el título y la fecha de tus tareas pendientes, junto con la suscripción de este navegador. No se envían textos de tus borradores ni claves de API.</p></div></details>
     </div>
     <div class="card" id="extCard" style="border-color:var(--ok)">
-      <strong>🧩 Sincronizar con 1 clic (extensión para Chrome, Edge, Zen y Firefox)</strong>
-      <div id="extBox"></div><p><a class="btn small" href="ayuda/activar-extension.html">Guía de instalación, permisos y primera prueba</a></p>
-      <details class="help" id="extHelp"><summary><span class="i">i</span> Cómo instalarla · guía con imágenes (ordenador)</summary><div class="hb">
-        <div id="extHelpChrome">
-        <p><b>Chrome / Edge</b></p><p class="small">Pulsa cualquier imagen para ampliarla. Son ilustraciones orientativas; la posición o los textos pueden variar según el navegador.</p><figure class="installFigure"><a href="ayuda/01-descomprimir.svg" target="_blank" rel="noopener" title="Ampliar imagen"><img src="ayuda/01-descomprimir.svg" loading="lazy" width="900" height="470" alt="Del ZIP mi-estudio-extension.zip se extrae una carpeta que contiene manifest.json, background.js y electude.js."></a><figcaption>Paso 1. Extrae el ZIP y conserva la carpeta. <a href="ayuda/01-descomprimir.svg" target="_blank" rel="noopener">Ampliar imagen ↗</a></figcaption></figure><figure class="installFigure"><a href="ayuda/02-desarrollador.svg" target="_blank" rel="noopener" title="Ampliar imagen"><img src="ayuda/02-desarrollador.svg" loading="lazy" width="900" height="470" alt="En chrome://extensions activa Modo desarrollador. En Edge usa edge://extensions."></a><figcaption>Paso 2. Escribe la dirección en una pestaña nueva y activa el modo desarrollador. <a href="ayuda/02-desarrollador.svg" target="_blank" rel="noopener">Ampliar imagen ↗</a></figcaption></figure><figure class="installFigure"><a href="ayuda/03-cargar-carpeta.svg" target="_blank" rel="noopener" title="Ampliar imagen"><img src="ayuda/03-cargar-carpeta.svg" loading="lazy" width="900" height="470" alt="Pulsa Cargar descomprimida y selecciona la carpeta mi-estudio-extension."></a><figcaption>Paso 3. Elige la carpeta que contiene manifest.json; después recarga Mi Estudio. <a href="ayuda/03-cargar-carpeta.svg" target="_blank" rel="noopener">Ampliar imagen ↗</a></figcaption></figure>
-        <ol>
-          <li>Pulsa <a href="mi-estudio-extension.zip" download>⬇ Descargar para Chrome/Edge</a> y <b>descomprime</b> el zip en una carpeta que no vayas a borrar (por ejemplo <i>Documentos\mi-estudio-extension</i>).</li>
-          <li>Abre una pestaña nueva y escribe <code>chrome://extensions</code> (en Edge: <code>edge://extensions</code>). <button class="btn small" id="copyExtUrl" type="button">Copiar</button></li>
-          <li>Activa <b>«Modo de desarrollador»</b> (arriba a la derecha; en Edge, en el menú de la izquierda).</li>
-          <li>Pulsa <b>«Cargar descomprimida»</b> y elige la carpeta del paso 1.</li>
-          <li>Vuelve aquí y <b>recarga la página</b>: verás «✅ Extensión instalada».</li>
-        </ol>
-        </div>
-        <div id="extHelpFx"><div class="msg info"><b>¿Zen rechaza el ZIP?</b> Puedes cargarlo temporalmente desde about:debugging. Para instalarlo de forma permanente necesitas el XPI firmado. <p><a class="btn primary small" href="ayuda/instalar-zen.html" target="_blank" rel="noopener">Guía de Zen y solución de errores ↗</a></p></div>
-        <figure class="installFigure"><a href="ayuda/05-firefox-permanente.svg" target="_blank" rel="noopener" title="Ampliar imagen"><img src="ayuda/05-firefox-permanente.svg" loading="lazy" width="900" height="470" alt="Firma el ZIP para Firefox con Mozilla y elige el XPI firmado desde Instalar complemento desde archivo en about:addons."></a><figcaption>Para instalarla permanentemente necesitas el XPI firmado. <a href="ayuda/05-firefox-permanente.svg" target="_blank" rel="noopener">Ampliar imagen ↗</a></figcaption></figure><p><b>Zen / Firefox</b>: Zen y Firefox solo instalan de forma permanente extensiones <b>firmadas por Mozilla</b>. El propietario debe firmar cada versión; después puede compartir ese XPI:</p>
-        <ol>
-          <li>Pulsa <a href="mi-estudio-extension-firefox.zip" download>⬇ Descargar para Zen/Firefox</a> (no lo descomprimas).</li>
-          <li>Entra en <a href="https://addons.mozilla.org/developers/addon/submit/distribution" target="_blank" rel="noopener">addons.mozilla.org → Enviar complemento</a> con una cuenta de Mozilla.</li>
-          <li>Elige <b>«On your own» / «Por tu cuenta»</b> (no se publica), sube el zip y acepta. Cuando termine la firma, descarga el archivo <b>.xpi firmado</b>.</li>
-          <li>En Zen abre <code>about:addons</code> → ⚙ → <b>«Instalar complemento desde archivo…»</b> → elige el .xpi y acepta los permisos.</li>
-          <li>Recarga esta página: verás «✅ Extensión instalada».</li>
-        </ol>
-        <figure class="installFigure"><a href="ayuda/04-firefox-temporal.svg" target="_blank" rel="noopener" title="Ampliar imagen"><img src="ayuda/04-firefox-temporal.svg" loading="lazy" width="900" height="470" alt="En about:debugging#/runtime/this-firefox pulsa Cargar complemento temporal y elige manifest.json."></a><figcaption>Prueba temporal: elige manifest.json. Se elimina al cerrar Firefox/Zen. <a href="ayuda/04-firefox-temporal.svg" target="_blank" rel="noopener">Ampliar imagen ↗</a></figcaption></figure><p class="small"><b>Para probarla ya (temporal):</b> descomprime el zip, abre <code>about:debugging#/runtime/this-firefox</code> → <b>«Cargar complemento temporal…»</b> → elige el archivo <i>manifest.json</i>. Se quita al cerrar el navegador.</p>
-        </div>
-        <div class="tip">La extensión lee Moodle y Classroom en pestañas de fondo y usa tu sesión abierta. Si necesitas iniciar sesión, abre la plataforma desde «Actualizar».</div>
-      </div></details>
+      <strong>Extensión de Mi Estudio</strong>
+      <p class="meta small">Sincroniza Moodle y Classroom y abre el ayudante de Electude desde el ordenador.</p>
+      <div id="extBox"></div>
+      <p><a class="btn small" href="ayuda/activar-extension.html">Cómo instalarla</a></p>
     </div>
 
     <div class="card" style="border-color:#7b3fe4">
@@ -454,61 +438,52 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       </div></details>
     </div>
 
-    <div class="card">
-      <strong>Asistentes IA (Claude, Gemini y OpenAI / ChatGPT)</strong>
-      <p class="meta small"><b>Sin claves</b>, la app usa tu cuenta normal: abre Claude, Gemini o ChatGPT con tu pregunta ya escrita y la imagen copiada (en el móvil, a través del menú «Compartir»).<br>
-      <b>Con una clave de API</b>, el chat funciona dentro de la app.</p>
-      <label>Clave de API de Claude (console.anthropic.com · se paga por uso, aparte de Claude Pro)</label>
-      <input id="cKey" type="password" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder="sk-ant-…" autocomplete="off">
-      <label>Modelo de Claude</label>
-      <select id="cModel"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (recomendado)</option><option value="claude-opus-5-5">Claude Opus 5.5 (más potente)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (más rápido y barato)</option></select>
-      <label>Clave de API de Gemini (aistudio.google.com · tiene nivel gratuito)</label>
-      <input id="gKey" type="password" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder="AIza…" autocomplete="off">
-      <label for="gKey2">Clave alternativa de Gemini (opcional, de otro proyecto autorizado)</label>
+    <div class="card" id="aiSettings">
+      <strong>Asistentes IA</strong>
+      <div class="aiSettingsRow">
+        <label for="aiProviderCfg">IA activa para Mi Estudio y Electude<select id="aiProviderCfg"></select></label>
+        <button class="btn" type="button" id="aiEdit">Editar</button>
+        <button class="btn primary" type="button" id="aiAdd">Añadir IA</button>
+      </div>
+      <p id="aiSaved" role="status" class="meta small"></p>
+      <div class="aiEditor" id="aiEditor" hidden>
+        <div id="aiPickerRow"><label for="aiPicker">Proveedor</label><select id="aiPicker"></select></div>
+        <p><a id="aiKeyLink" target="_blank" rel="noopener">Obtener clave de API ↗</a></p>
+        <div data-ai-fields="gemini"><label for="gKey">Clave de API de Gemini</label><input id="gKey" type="password" spellcheck="false" autocapitalize="none" autocomplete="off">
+          <details class="help"><summary>Modelo y clave alternativa</summary><div class="hb">
+          <label for="gKey2">Clave alternativa de Gemini (opcional, de otro proyecto autorizado)</label>
       <input id="gKey2" type="password" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder="AIza…" autocomplete="off">
       <label for="gSlot">Clave de Gemini activa</label>
       <select id="gSlot"><option value="primary">Principal</option><option value="secondary">Alternativa</option></select>
-      <p class="meta small">Puedes guardar otra clave de una cuenta tuya. Google aplica la cuota por proyecto: dos claves del mismo proyecto comparten el límite. El cambio de clave es manual; no hay rotación automática.</p>
-      <label>Modelo de Gemini</label>
+      
+          <label>Modelo de Gemini</label>
       <select id="gModel">
         <option value="gemini-3.5-flash-lite">Rápido · gemini-3.5-flash-lite (recomendado, ~1 s)</option>
         <option value="gemini-flash-lite-latest">Rápido · gemini-flash-lite-latest</option>
         <option value="gemini-3.8-flash">Más potente · gemini-3.8-flash (puede tardar más de 30 s)</option>
         <option value="gemini-3.5-flash">Más potente · gemini-3.5-flash (puede tardar más de 1 min)</option>
-      </select>
-      <p class="meta small">Si el modelo elegido tarda más de 15 s o está saturado, la app pasa sola a uno rápido.</p>
-      <label for="oKey">Clave de API de OpenAI / ChatGPT</label>
-      <input id="oKey" type="password" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder="sk-…" autocomplete="off">
-      <label for="oModel">Modelo de OpenAI</label>
-      <input id="oModel" type="text" value="gpt-5.5" placeholder="gpt-5.5" autocomplete="off">
-      <p class="meta small">Crea tu clave en <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI Platform → API keys</a>. La API necesita facturación o créditos disponibles en tu cuenta; entrar en ChatGPT no proporciona una clave de API.</p>
-      <label for="qKey">Clave de API de Groq · nivel gratuito</label>
-      <input id="qKey" type="password" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder="gsk_…" autocomplete="off">
-      <label for="qModel">Modelo de Groq</label>
-      <select id="qModel"><option value="qwen/qwen3.8-27b">Qwen 3.8 27B · texto e imágenes</option><option value="openai/gpt-oss-120b">GPT OSS 120B · solo texto</option></select>
-      <p class="meta small">Obtén tu token en <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq → API keys</a>. Usa el plan Free; tiene <a href="https://console.groq.com/docs/rate-limits" target="_blank" rel="noopener">límites por modelo</a>. Si activas el plan Developer, Groq cobra según sus tarifas. Para dibujos elige Qwen con visión.</p>
-      <label for="rKey">Clave de API de OpenRouter Free</label>
-      <input id="rKey" type="password" spellcheck="false" autocapitalize="none" autocorrect="off" placeholder="sk-or-v1-…" autocomplete="off">
-      <label for="rModel">Modelo gratuito de OpenRouter</label>
-      <input id="rModel" type="text" value="openrouter/free" placeholder="openrouter/free o proveedor/modelo:free" autocomplete="off">
-      <p class="meta small">Crea un token en <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">OpenRouter → Keys</a>. <b>openrouter/free</b> elige un modelo gratuito compatible con la pregunta, también con imágenes. Puedes usar otro ID de la <a href="https://openrouter.ai/collections/free-models/" target="_blank" rel="noopener">lista de modelos gratuitos</a> terminado en <b>:free</b>. No se aceptan modelos de pago en esta opción. La cuota y la disponibilidad son limitadas.</p>
-      <label for="aiProviderCfg">Proveedor para el asistente y Electude</label>
-      <select id="aiProviderCfg"><option value="claude">Claude</option><option value="gemini">Gemini (clave activa)</option><option value="openai">OpenAI / ChatGPT</option><option value="groq">Groq · nivel gratuito</option><option value="openrouter">OpenRouter Free</option></select>
-      <label>Cómo quieres que te ayude (instrucciones para la IA)</label>
-      <textarea id="aiSys" style="min-height:90px"></textarea>
-      <div class="row" style="margin-top:8px"><button class="btn primary" id="aiSave">Guardar</button><span id="aiSaved" class="meta small"></span></div>
-      <details class="help"><summary><span class="i">i</span> Cómo usar el asistente</summary><div class="hb"><p><b>Opción 1: con tu cuenta normal (sin claves).</b> No hay que configurar nada:</p>
-      <ol>
-        <li>Inicia sesión en <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a> o en <a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a> en este navegador. En el móvil, instala la app de <a href="https://play.google.com/store/apps/details?id=com.anthropic.claude" target="_blank" rel="noopener">Claude</a> o la de <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.bard" target="_blank" rel="noopener">Gemini</a>.</li>
-        <li>Usa ✳ o 🔍 y pulsa enviar (↗). Se abrirá Claude o Gemini con tu pregunta. Si hay imagen, pégala con Ctrl+V (en el móvil va directa por «Compartir»).</li>
-      </ol>
-      <p><b>Opción 2: chat dentro de la app (con clave de API).</b></p>
-      <ol>
-        <li><b>Gemini, gratis:</b> entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API keys</a> con tu Gmail personal, pulsa <i>Create API key</i>, cópiala y pégala arriba.</li>
-        <li><b>Claude, de pago por uso:</b> entra en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Claude Console → API keys</a>, añade saldo en <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">Billing</a>, crea una clave y pégala arriba. Es aparte de la suscripción Claude Pro.</li>
-        <li>Pulsa <b>Guardar</b>.</li>
-      </ol>
-      <div class="tip">Las claves se guardan solo en este dispositivo y no viajan en el enlace para compañeros. No se las pases a nadie: quien la tenga gasta a tu nombre.</div></div></details>
+      </select></div></details></div>
+        <div data-ai-fields="claude"><label for="cKey">Clave de API de Claude</label><input id="cKey" type="password" spellcheck="false" autocapitalize="none" autocomplete="off">
+          <details class="help"><summary>Elegir modelo</summary><div class="hb"><label>Modelo de Claude</label>
+      <select id="cModel"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (recomendado)</option><option value="claude-opus-5-5">Claude Opus 5.5 (más potente)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (más rápido y barato)</option></select></div></details></div>
+        <div data-ai-fields="openai"><label for="oKey">Clave de API de OpenAI</label><input id="oKey" type="password" spellcheck="false" autocapitalize="none" autocomplete="off">
+          <details class="help"><summary>Elegir modelo</summary><div class="hb"><label for="oModel">Modelo</label><input id="oModel" type="text" autocomplete="off"></div></details></div>
+        <div data-ai-fields="groq"><label for="qKey">Clave de API de Groq</label><input id="qKey" type="password" spellcheck="false" autocapitalize="none" autocomplete="off">
+          <details class="help"><summary>Elegir modelo</summary><div class="hb"><label for="qModel">Modelo de Groq</label>
+      <select id="qModel"><option value="qwen/qwen3.8-27b">Qwen 3.8 27B · texto e imágenes</option><option value="openai/gpt-oss-120b">GPT OSS 120B · solo texto</option></select></div></details></div>
+        <div data-ai-fields="openrouter"><label for="rKey">Clave de API de OpenRouter</label><input id="rKey" type="password" spellcheck="false" autocapitalize="none" autocomplete="off">
+          <details class="help"><summary>Elegir modelo</summary><div class="hb"><label for="rModel">Modelo gratuito</label><input id="rModel" type="text" placeholder="openrouter/free" autocomplete="off"></div></details></div>
+        <p id="aiEditorMessage" class="meta small" role="status"></p>
+        <div class="row"><button id="aiSave" class="btn primary" type="button">Guardar y usar</button><button id="aiCancel" class="btn" type="button">Cancelar</button></div>
+      </div>
+      <details class="help"><summary>Cómo añadir una IA</summary><div class="hb">
+        <ol><li>Pulsa <strong>Añadir IA</strong> y elige un proveedor.</li><li>Abre <strong>Obtener clave de API</strong>, crea una clave y pégala.</li><li>Pulsa <strong>Guardar y usar</strong>. Ya puedes abrir el asistente o analizar en Electude.</li></ol>
+        <p>En el chat también puedes abrir Gemini, Claude o ChatGPT con tu cuenta habitual.</p>
+      </div></details>
+      <details class="help"><summary>Instrucciones del asistente</summary><div class="hb">
+        <label for="aiSys">Cómo quieres que te ayude</label><textarea id="aiSys" rows="3"></textarea>
+        <button class="btn small" id="aiSaveSys" type="button">Guardar instrucciones</button>
+      </div></details>
     </div>
 
     <div class="card">
@@ -629,10 +604,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
   </div>
 </dialog>
 
-<dialog id="extUpd" style="width:min(520px,94vw)">
-  <div class="dlg-h"><h3>🧩 Actualizar la extensión</h3><button class="btn small" type="button" onclick="this.closest('dialog').close()">✕</button></div>
-  <div class="dlg-b" id="extUpdBody"></div>
-</dialog>
+
 
 <dialog id="updDlg" style="width:min(460px,94vw)">
   <div class="dlg-h"><h3>↻ Actualizar tareas</h3><button class="btn small" id="updClose" type="button">✕</button></div>
@@ -667,8 +639,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
 <dialog id="ai">
   <div class="ai-h">
     <strong>Asistente</strong>
-    <label class="aiProviderMobile" for="aiProviderQuick">API del chat<select id="aiProviderQuick"><option value="claude">Claude</option><option value="gemini">Gemini</option><option value="openai">OpenAI / ChatGPT</option><option value="groq">Groq · nivel gratuito</option><option value="openrouter">OpenRouter Free</option></select></label>
-    <div class="seg" id="aiSeg"><button data-p="claude">✳ Claude</button><button data-p="gemini">✦ Gemini</button><button data-p="openai">◉ ChatGPT</button><button data-p="groq">⚡ Groq</button><button data-p="openrouter">◇ Free</button></div>
+    <div class="aiChatPicker"><select id="aiProviderQuick" aria-label="IA del chat"></select><button class="btn small" type="button" id="aiAddChat">Añadir IA</button></div>
     <button class="btn small" id="aiNew" title="Nueva conversación">＋</button>
     <button class="btn small" id="aiClose">✕</button>
   </div>
@@ -691,8 +662,8 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
   <div id="lensBar">
     <button id="lensPhoto">📷 Foto</button>
     <button id="lensCancel">Cancelar</button>
-    <button class="cl" id="lensClaude" disabled>✳ Claude</button>
-    <button class="ge" id="lensGemini" disabled>✦ Gemini</button><button class="cl" id="lensOpenai" disabled>◉ ChatGPT</button><button class="cl" id="lensGroq" disabled>⚡ Groq</button><button class="cl" id="lensFree" disabled>◇ Free</button>
+    <select id="lensProvider" aria-label="IA para consultar"></select>
+    <button class="ge" id="lensConsult" disabled>Consultar</button>
   </div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -700,6 +671,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
 
 <script src="ai-providers.js"></script>
 <script src="device.js"></script>
+<script src="browser-install.js"></script>
 <script src="task-document.js"></script>
 <script src="task-autofill.js"></script>
 <script src="task-editor.js"></script>
@@ -1786,12 +1758,9 @@ function draftTarget(){ return $('#dlg').open ? ($('#mText') || $('#draft')) : n
 
 function renderAI(){
   const p = cfg.aiProvider;
-  $$('#aiSeg button').forEach(b => { b.classList.toggle('on', b.dataset.p === p); b.setAttribute('aria-pressed', String(b.dataset.p === p)); });
-  $('#aiProviderQuick').value = p;
-  $('#aiMode').innerHTML = hasKey(p)
-    ? `Chat dentro de la app con tu clave de API de ${AI_NAME[p]}.`
-    : `Sin clave de API: escribe y envía; podrás abrirlo en ${AI_NAME[p]} con tu cuenta o añadir una clave gratis de Gemini para chatear aquí. <a href="#" id="aiCfgLink">Configurar chat integrado</a>`;
-  const l = $('#aiCfgLink'); if(l) l.onclick = e => { e.preventDefault(); $('#ai').close(); $('nav button[data-tab=cfg]').click(); setTimeout(() => $('#cKey').scrollIntoView({block: 'center'}), 50); };
+  providerMenu($('#aiProviderQuick'),p,true);
+  $('#aiProviderQuick').disabled=ai.busy;
+  $('#aiMode').textContent=hasKey(p)?'Usando '+AI_NAME[p]+' dentro de Mi Estudio.':'Puedes abrir '+AI_NAME[p]+' con tu cuenta o añadir una clave de API.';
   $('#aiCtx').innerHTML = ai.ctx ? `<span class="ctx">📌 <span>Tarea: ${esc(ai.ctx.label)}</span><button id="ctxX" title="Quitar contexto">✕</button></span>` : '';
   if(ai.ctx) $('#ctxX').onclick = () => { ai.ctx = null; renderAI(); toast('Contexto de la tarea quitado'); };
   $('#aiAtt').innerHTML = ai.att.map((a, i) => `<div class="att">${a.url ? `<img src="${a.url}" alt="">` : ''}<span class="tx">${esc(a.label || 'Imagen')}${a.text ? ' · texto' : ''}</span><button data-rm="${i}">✕</button></div>`).join('');
@@ -1811,32 +1780,22 @@ function renderMsgs(){
   box.innerHTML = ai.msgs.map((m, i) => m.role === 'user'
     ? `<div class="bub u">${(m.images || []).map(im => `<img src="${im.url}" alt="">`).join('')}${esc(m.text).replace(/\n/g, '<br>')}${m.hasExtra ? '<div class="small" style="opacity:.8;margin-top:4px">📎 + texto de la selección</div>' : ''}</div>`
     : m.choice ? `<div class="bub a"><div class="who" style="color:${AI_COLOR[m.provider]}">${AI_ICON[m.provider] + ' ' + AI_NAME[m.provider]}</div>
-        <p>Para que te responda <b>aquí dentro</b> hace falta una clave de API. ¿Cómo lo envío?</p>
-        <div class="bub-actions" style="flex-direction:column;align-items:stretch">
-          <button data-ext="${i}">↗ Enviar con mi cuenta de ${AI_NAME[m.provider]} (abre su app o web)</button>
-          <button data-key="${i}">🔑 Chatear aquí: clave gratis de Gemini (1 min)</button>
-        </div>
-        <div class="keybox" id="keybox${i}" hidden style="margin-top:8px">
-          <ol class="small" style="padding-left:18px;margin:4px 0">
-            <li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API keys</a> con tu <b>Gmail personal</b>.</li>
-            <li>Pulsa <b>Create API key</b> y cópiala.</li>
-            <li>Pégala aquí:</li>
-          </ol>
-          <input id="keyIn${i}" placeholder="AIza…" autocomplete="off">
-          <div class="bub-actions"><button data-keysave="${i}">Guardar y enviar</button></div>
+        <p>${hasKey(m.provider)?'Ya puedes enviar esta consulta desde Mi Estudio.':'Añade una clave para recibir la respuesta aquí.'}</p>
+        <div class="bub-actions">
+          ${externalAI.includes(m.provider)?`<button data-ext="${i}">Abrir en ${AI_NAME[m.provider]} ↗</button>`:''}
+          ${hasKey(m.provider)?`<button data-retry="${i}">Enviar aquí</button>`:`<button data-key="${i}">Añadir IA</button>`}
         </div></div>`
     : `<div class="bub a${m.error ? ' err' : ''}"><div class="who" style="color:${AI_COLOR[m.provider]}">${AI_ICON[m.provider] + ' ' + AI_NAME[m.provider]}</div>
         <div class="${ai.busy && i === ai.msgs.length - 1 ? 'typing' : ''}">${!m.text && ai.busy && i === ai.msgs.length - 1 ? `<span class="meta"><span class="spin"></span> Pensando… ${Math.round((Date.now() - (m.t0 || Date.now())) / 1000)} s${m.switched ? '<br><i>' + esc(m.switched) + '</i>' : ''}</span>` : md(m.text)}</div>
         ${(!m.note || m.copyable) && !(ai.busy && i === ai.msgs.length - 1) && m.text ? `<div class="bub-actions"><button data-copy="${i}">Copiar</button>${tgt ? `<button data-ins="${i}">Pegar en mi borrador</button>` : ''}</div>` : ''}</div>`).join('');
   $$('#aiMsgs [data-copy]').forEach(b => b.onclick = async () => { try{ await navigator.clipboard.writeText(ai.msgs[+b.dataset.copy].text); b.textContent = 'Copiado ✓'; toast('✅ Respuesta copiada'); }catch(e){ toast('No se pudo copiar', 'err'); } });
   $$('#aiMsgs [data-ext]').forEach(b => b.onclick = () => { const m = ai.msgs[+b.dataset.ext]; ai.msgs.splice(+b.dataset.ext, 1); aiExternal(m.provider, m.payload.full, m.payload.images); });
-  $$('#aiMsgs [data-key]').forEach(b => b.onclick = () => { const k = $('#keybox' + b.dataset.key); k.hidden = !k.hidden; if(!k.hidden) setTimeout(() => $('#keyIn' + b.dataset.key).focus(), 50); });
-  $$('#aiMsgs [data-keysave]').forEach(b => b.onclick = () => {
-    const i = +b.dataset.keysave, v = $('#keyIn' + i).value.trim();
-    if(!/^AIza[0-9A-Za-z_\-]{20,}$/.test(v)){ toast('Esa clave no parece de Gemini (empieza por AIza…)', 'err'); return; }
-    cfg.geminiKey = v; cfg.geminiSlot = 'primary'; cfg.aiProvider = 'gemini'; saveCfg(); pushKeys(true); renderAICfg(); renderAIBtn();
-    ai.msgs.splice(i, 1); toast('✅ Clave guardada: enviando a Gemini');
-    aiRun('gemini');
+  $$('#aiMsgs [data-key]').forEach(b=>b.onclick=()=>openAISettings(ai.msgs[+b.dataset.key].provider));
+  $$('#aiMsgs [data-retry]').forEach(b=>b.onclick=()=>{
+    if(ai.busy)return;
+    const i=+b.dataset.retry,m=ai.msgs[i];
+    if(!m||!hasKey(m.provider))return;
+    ai.msgs.splice(i,1);aiRun(m.provider);
   });
   $$('#aiMsgs [data-ins]').forEach(b => b.onclick = () => {
     const t = draftTarget(); if(!t) return;
@@ -1848,7 +1807,7 @@ function renderMsgs(){
 function aiNote(text, provider = cfg.aiProvider){ ai.msgs.push({role: 'assistant', provider, text, note: true}); renderAI(); }
 
 function openAI(opts = {}){
-  if(opts.provider && opts.provider !== cfg.aiProvider){ cfg.aiProvider = opts.provider; saveCfg(); pushKeys(true); }
+  if(opts.provider && Object.hasOwn(AI_SETUP,opts.provider) && opts.provider !== cfg.aiProvider){ cfg.aiProvider = opts.provider; saveCfg(); pushKeys(true); }
   if(opts.ctx !== undefined) ai.ctx = opts.ctx;
   if(opts.att) ai.att.push(...opts.att);
   if(opts.text != null) $('#aiInput').value = opts.text;
@@ -2037,7 +1996,7 @@ async function toPngBlob(url){
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 async function aiExternal(p, text, images){
-  if(p === 'groq' || p === 'openrouter'){ $('#ai').close(); $('nav button[data-tab=cfg]').click(); $('#qKey').scrollIntoView({block: 'center'}); toast('Añade tu token de API y pulsa Guardar para usar este proveedor.'); return; }
+  if(p === 'groq' || p === 'openrouter'){openAISettings(p);return;}
   const img = images[0];
   const name = AI_NAME[p];
   // 1) Copiar al portapapeles: la imagen si la hay; si no, el texto (para Gemini, que no admite pregunta en el enlace)
@@ -2109,7 +2068,7 @@ function lensStart(fromAI){
   lensReturnToAI = !!fromAI;
   if(fromAI) $('#ai').close();
   sel = null; $('#lensSel').hidden = true; $('#lens').classList.remove('has');
-  $('#lensHint').hidden = false; $('#lensClaude').disabled = $('#lensGemini').disabled = $('#lensGroq').disabled = $('#lensFree').disabled = $('#lensOpenai').disabled = true;
+  $('#lensHint').hidden=false; $('#lensConsult').disabled=true; providerMenu($('#lensProvider'),bestProvider(),true);
   $('#lens').showModal();
   loadH2C().catch(() => {});
 }
@@ -2131,7 +2090,7 @@ function lensCancel(){ $('#lens').close(); toast('Lens cancelado'); if(lensRetur
     if(!drag) return; drag = null;
     const ok = sel && sel.w > 12 && sel.h > 12;
     if(!ok){ sel = null; box.hidden = true; L.classList.remove('has'); $('#lensHint').hidden = false; }
-    $('#lensClaude').disabled = $('#lensGemini').disabled = $('#lensGroq').disabled = $('#lensFree').disabled = $('#lensOpenai').disabled = !ok;
+    $('#lensConsult').disabled=!ok;
   };
   L.addEventListener('pointerup', end); L.addEventListener('pointercancel', end);
   L.addEventListener('cancel', e => { e.preventDefault(); lensCancel(); });
@@ -2200,33 +2159,133 @@ $('#aiLens').onclick = () => lensStart(true);
 $('#aiPhoto').onclick = () => { photoFor = null; $('#photoIn').click(); };
 $('#lensPhoto').onclick = () => { $('#lens').close(); photoFor = null; $('#photoIn').click(); };
 $('#lensCancel').onclick = lensCancel;
-$('#lensClaude').onclick = () => lensSend('claude');
-$('#lensGemini').onclick = () => lensSend('gemini');
-$('#lensOpenai').onclick = () => lensSend('openai');
-$('#lensGroq').onclick = () => lensSend('groq');
-$('#lensFree').onclick = () => lensSend('openrouter');
+$('#lensConsult').onclick = () => lensSend($('#lensProvider').value);
 $('#aiClose').onclick = () => $('#ai').close();
 $('#aiNew').onclick = () => { if(ai.busy) return toast('Espera a que termine la respuesta', 'err'); ai.msgs = []; ai.att = []; renderAI(); toast('✅ Nueva conversación'); };
-function selectChatProvider(provider){ cfg.aiProvider = provider; saveCfg(); pushKeys(true); renderAI(); renderAIBtn(); toast('Usando ' + AI_NAME[provider]); }
-$$('#aiSeg button').forEach(b => b.onclick = () => selectChatProvider(b.dataset.p));
+const AI_SETUP={
+  gemini:{key:'gKey',model:'gModel',defaultModel:'gemini-3.5-flash-lite',url:'https://aistudio.google.com/apikey'},
+  claude:{key:'cKey',model:'cModel',defaultModel:'claude-sonnet-5-5',url:'https://console.anthropic.com/settings/keys'},
+  openai:{key:'oKey',model:'oModel',defaultModel:'gpt-5.5',url:'https://platform.openai.com/api-keys'},
+  groq:{key:'qKey',model:'qModel',defaultModel:'qwen/qwen3.8-27b',url:'https://console.groq.com/keys'},
+  openrouter:{key:'rKey',model:'rModel',defaultModel:'openrouter/free',url:'https://openrouter.ai/settings/keys'}
+};
+const aiProviderIDs=Object.keys(AI_SETUP);
+const externalAI=['gemini','claude','openai'];
+let aiEditing='',aiAdding=false;
+function providerOption(value,label){
+  const option=document.createElement('option');option.value=value;option.textContent=label;return option;
+}
+function providerMenu(select, active, includeExternal=false){
+  const configured=aiProviderIDs.filter(p=>hasKey(p));
+  const groups=[];
+  if(configured.length){
+    const group=document.createElement('optgroup');group.label='Añadidas';
+    group.append(...configured.map(p=>providerOption(p,AI_NAME[p])));
+    groups.push(group);
+  }
+  if(includeExternal){
+    const providers=[...new Set([...externalAI,active])].filter(p=>Object.hasOwn(AI_SETUP,p)&&!configured.includes(p));
+    if(providers.length){
+      const group=document.createElement('optgroup');group.label='Sin clave de API';
+      group.append(...providers.map(p=>providerOption(p,AI_NAME[p])));groups.push(group);
+    }
+  }else if(!configured.includes(active)){
+    groups.unshift(providerOption('',configured.length?'Elige una IA añadida':'Aún no has añadido una IA'));
+  }
+  select.replaceChildren(...groups);
+  select.value=includeExternal||configured.includes(active)?active:'';
+  select.disabled=!includeExternal&&!configured.length;
+}
+function selectChatProvider(provider){
+  if(!Object.hasOwn(AI_SETUP,provider)||ai.busy)return;
+  cfg.aiProvider=provider;saveCfg();pushKeys(true);renderAICfg();renderAIBtn();renderAI();
+}
 $('#aiProviderQuick').onchange = e => selectChatProvider(e.target.value);
+$('#aiProviderCfg').onchange = e => {
+  if(!hasKey(e.target.value))return;
+  cfg.aiProvider=e.target.value;saveCfg();pushKeys(true);renderAICfg();renderAIBtn();
+  $('#aiSaved').textContent=AI_NAME[cfg.aiProvider]+' está activa.';
+};
+function showAIFields(provider){
+  const setup=AI_SETUP[provider];if(!setup)return;
+  aiEditing=provider;
+  $$('[data-ai-fields]').forEach(el=>{el.hidden=el.dataset.aiFields!==provider;for(const detail of el.querySelectorAll('details'))detail.open=false;});
+  $('#'+setup.key).value=cfg[provider+'Key']||'';
+  const model=$('#'+setup.model);model.value=cfg[provider+'Model']||setup.defaultModel;
+  if(!model.value)model.value=setup.defaultModel;
+  if(provider==='gemini'){
+    $('#gKey2').value=cfg.geminiKey2||'';
+    $('#gSlot').value=cfg.geminiSlot||'primary';
+  }
+  $('#aiKeyLink').href=setup.url;
+  $('#aiKeyLink').textContent='Obtener clave de '+AI_NAME[provider]+' ↗';
+  $('#aiEditorMessage').textContent='';
+}
+function openAIEditor({add=false, provider=''}={}){
+  const available=aiProviderIDs.filter(p=>!hasKey(p));
+  aiAdding=add&&available.length>0;
+  const chosen=aiAdding?(available.includes(provider)?provider:available[0]):provider||$('#aiProviderCfg').value||aiProviderIDs.find(p=>hasKey(p));
+  if(!chosen)return;
+  $('#aiPicker').replaceChildren(...available.map(p=>providerOption(p,AI_NAME[p])));
+  $('#aiPickerRow').hidden=!aiAdding;
+  $('#aiPicker').value=chosen;
+  $('#aiEditor').hidden=false;
+  showAIFields(chosen);
+  (aiAdding?$('#aiPicker'):$('#'+AI_SETUP[chosen].key)).focus();
+}
+function closeAIEditor(){
+  aiEditing='';
+  $('#aiEditor').hidden=true;
+  for(const setup of Object.values(AI_SETUP))$('#'+setup.key).value='';
+  $('#gKey2').value='';
+}
+function openAISettings(provider='',add=true){
+  if($('#ai').open)$('#ai').close();
+  $('nav button[data-tab=cfg]').click();
+  $('#aiSettings').scrollIntoView({block:'start'});
+  if(add||provider)openAIEditor({add,provider});
+}
+$('#aiAddChat').onclick=()=>openAISettings();
+$('#aiAdd').onclick=()=>openAIEditor({add:true});
+$('#aiEdit').onclick=()=>openAIEditor({provider:$('#aiProviderCfg').value});
+$('#aiPicker').onchange=e=>showAIFields(e.target.value);
+$('#aiCancel').onclick=()=>{const add=aiAdding;closeAIEditor();$(add?'#aiAdd':'#aiEdit').focus();};
 $('#aiSend').onclick = aiSend;
 $('#aiInput').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !isTouch() && !MiEstudioDevice.isMobile()){ e.preventDefault(); aiSend(); } });
 $('#aiInput').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(160, e.target.scrollHeight) + 'px'; });
 $('#ai').addEventListener('click', e => { if(e.target === $('#ai')) $('#ai').close(); });
 $('#aiSave').onclick = () => {
-  if($('#gSlot').value === 'secondary' && !$('#gKey2').value.trim()){ toast('Añade la clave alternativa antes de activarla', 'err'); return; }
-  try{ Providers.chatConfig({openrouterModel: $('#rModel').value}, 'openrouter'); }catch(e){ toast(e.message, 'err'); return; }
-  cfg.claudeKey = $('#cKey').value.trim(); cfg.claudeModel = $('#cModel').value;
-  cfg.geminiKey2 = $('#gKey2').value.trim(); cfg.geminiSlot = $('#gSlot').value;
-  cfg.groqKey = $('#qKey').value.trim(); cfg.groqModel = $('#qModel').value;
-  cfg.openrouterKey = $('#rKey').value.trim(); cfg.openrouterModel = $('#rModel').value.trim() || 'openrouter/free';
-  cfg.openaiKey = $('#oKey').value.trim(); cfg.openaiModel = $('#oModel').value.trim() || 'gpt-5.5'; cfg.aiProvider = $('#aiProviderCfg').value;
-  cfg.geminiKey = $('#gKey').value.trim(); cfg.geminiModel = $('#gModel').value || 'gemini-3.5-flash-lite'; cfg.geminiModelChosen = true;
-  cfg.aiSystem = $('#aiSys').value.trim() || DEFAULT_SYS; saveCfg(); pushKeys(true);
-  $('#aiSaved').textContent = 'Guardado ✓'; setTimeout(() => $('#aiSaved').textContent = '', 2000); toast('✅ Ajustes de IA guardados'); renderAIBtn();
+  const provider=aiEditing, setup=AI_SETUP[provider], status=$('#aiEditorMessage');
+  if(!setup)return;
+  const key=$('#'+setup.key).value.trim(), model=$('#'+setup.model).value.trim()||setup.defaultModel;
+  const changes={[provider+'Key']:key,[provider+'Model']:model,aiProvider:provider};
+  if(provider==='gemini'){
+    changes.geminiKey2=$('#gKey2').value.trim();
+    changes.geminiSlot=$('#gSlot').value;
+    changes.geminiModelChosen=true;
+  }
+  if(!Providers.hasKey(changes,provider)){
+    status.textContent=provider==='gemini'&&changes.geminiSlot==='secondary'?'Pega la clave alternativa o elige la principal.':'Pega la clave de API para continuar.';return;
+  }
+  if(provider==='openrouter'){
+    try{Providers.chatConfig(changes,provider);}catch(error){status.textContent=error.message;return;}
+  }
+  Object.assign(cfg,changes);saveCfg();pushKeys(true);
+  closeAIEditor();renderAICfg();renderAIBtn();
+  $('#aiSaved').textContent=AI_NAME[provider]+' guardada y activa.';
+  $('#aiProviderCfg').focus();
 };
-function renderAICfg(){ $('#qKey').value = cfg.groqKey || ''; $('#qModel').value = cfg.groqModel || 'qwen/qwen3.8-27b'; $('#rKey').value = cfg.openrouterKey || ''; $('#rModel').value = cfg.openrouterModel || 'openrouter/free'; $('#gKey2').value = cfg.geminiKey2 || ''; $('#gSlot').value = cfg.geminiSlot || 'primary'; $('#oKey').value = cfg.openaiKey || ''; $('#oModel').value = cfg.openaiModel || 'gpt-5.5'; $('#aiProviderCfg').value = cfg.aiProvider; $('#cKey').value = cfg.claudeKey; $('#cModel').value = cfg.claudeModel; $('#gKey').value = cfg.geminiKey; $('#gModel').value = cfg.geminiModel; if(!$('#gModel').value) $('#gModel').value = 'gemini-3.5-flash-lite'; $('#aiSys').value = cfg.aiSystem; }
+$('#aiSaveSys').onclick=()=>{
+  cfg.aiSystem=$('#aiSys').value.trim()||DEFAULT_SYS;
+  saveCfg();$('#aiSaved').textContent='Instrucciones guardadas.';
+};
+function renderAICfg(){
+  const active=hasKey(cfg.aiProvider)?cfg.aiProvider:bestProvider();
+  providerMenu($('#aiProviderCfg'),active);
+  $('#aiEdit').disabled=!hasKey($('#aiProviderCfg').value);
+  $('#aiAdd').disabled=aiProviderIDs.every(p=>hasKey(p));
+  if(document.activeElement!==$('#aiSys'))$('#aiSys').value=cfg.aiSystem||DEFAULT_SYS;
+}
 
 function renderAll(){ queueTaskReminders(); renderPending(); renderStudy(); renderElec(); renderCfg(); renderAICfg(); renderBookmarklet(); renderInstall(); renderMobSync(); renderAIBtn(); renderPhoneBits(); renderExt(); const pr = $('#pasteRow'); if(pr) pr.hidden = !isTouch() || !hasMarkerData(); }
 
@@ -2625,11 +2684,11 @@ function importData(d){
 }
 window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
 
-const isGecko = () => /Firefox\//.test(navigator.userAgent);
-const extZip = () => isGecko() ? 'mi-estudio-extension-firefox.zip' : 'mi-estudio-extension.zip';
+const extensionBrowser=()=>MiEstudioBrowser.detect(navigator.userAgent);
+const isGecko=()=>extensionBrowser().temporary===true;
 /* ---------- avisos de versión nueva (lee version.json de GitHub) ---------- */
-const APP_VERSION = '2026.12.11.3';
-let LATEST = {app: APP_VERSION, extension: '2.3.9'};
+const APP_VERSION = '2026.12.11.4';
+let LATEST = {app: APP_VERSION, extension: '2.4.0'};
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
 const extOutdated = () => !!extVersion && vLess(extVersion, LATEST.extension);
 async function checkVersions(){
@@ -2637,45 +2696,70 @@ async function checkVersions(){
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if(!r.ok) return;
     const v = await r.json(); if(v && typeof v === 'object') LATEST = Object.assign(LATEST, v);
   }catch(e){ return; }
-  renderUpdBanner();
+  renderUpdBanner();renderExt();
 }
-function renderUpdBanner(){
-  let b = $('#verBanner');
-  if(!b){ b = document.createElement('div'); b.id = 'verBanner'; $('#globalMsg').before(b); }
-  const parts = [];
-  if(LATEST.app && LATEST.app !== APP_VERSION && vLess(APP_VERSION, LATEST.app)) parts.push(`<div class="msg info row" style="justify-content:space-between;align-items:center"><span>🆕 Hay una <b>versión nueva de Mi Estudio</b>.</span><button class="btn small primary" id="verReload" type="button">↻ Actualizar ahora</button></div>`);
-  if(extOutdated()) parts.push(`<div class="msg info row" style="justify-content:space-between;align-items:center"><span>🧩 Hay una <b>versión nueva de la extensión</b>: tienes la v${esc(extVersion)}, la nueva es la v${esc(LATEST.extension)}.</span><button class="btn small primary" id="verExt" type="button">Cómo actualizarla</button></div>`);
-  b.innerHTML = parts.join('');
-  const rl = $('#verReload'); if(rl) rl.onclick = async () => { try{ const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.update())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }catch(e){} location.reload(); };
-  const ex = $('#verExt'); if(ex) ex.onclick = showExtUpdate;
-  if(extOutdated() && store.get('extUpdSeen', '') !== LATEST.extension){ store.set('extUpdSeen', LATEST.extension); showExtUpdate(); }
+function extensionUpdateSteps(browser){
+  if(browser.temporary)return '<li>Abre la página de depuración y carga el ZIP nuevo como complemento temporal.</li><li>Si usas un XPI permanente, instala el XPI firmado de la nueva versión.</li><li>Recarga Mi Estudio y Electude.</li>';
+  return '<li>Extrae el ZIP nuevo en la carpeta de la extensión y reemplaza los archivos.</li><li>Abre el gestor de extensiones y pulsa <strong>Recargar</strong> en Mi Estudio.</li><li>Recarga Mi Estudio y Electude.</li>';
 }
-function showExtUpdate(){
-  const fx = isGecko(), page = fx ? 'about:debugging#/runtime/this-firefox' : (/Edg\//.test(navigator.userAgent) ? 'edge://extensions' : 'chrome://extensions');
-  $('#extUpdBody').innerHTML = `
-    <p>Tienes la v${esc(extVersion || '?')} y la nueva es la <b>v${esc(LATEST.extension)}</b>. <b>No hace falta borrarla</b>: se actualiza encima y se conservan tus ajustes.</p>
-    <ol class="steps">
-      <li><a class="btn primary small" href="${extZip()}" download id="extUpdDl">⬇ Descargar la v${esc(LATEST.extension)}</a></li>
-      ${fx ? `<li>Zen/Firefox necesita la versión firmada: sube el zip en <a href="https://addons.mozilla.org/developers/addon/submit/distribution" target="_blank" rel="noopener">addons.mozilla.org</a> (opción «On your own»), descarga el .xpi y ábrelo desde <code>about:addons</code> → ⚙ → «Instalar complemento desde archivo…». Si la cargaste como temporal, en <code>${page}</code> pulsa «Recargar».</li>`
-        : `<li>Descomprime el zip <b>en la misma carpeta</b> donde tenías la extensión y acepta <b>reemplazar</b> los archivos.</li>
-      <li>Abre <code>${page}</code> (cópialo y pégalo en la barra de direcciones: <button class="btn small" id="extUpdCopy" type="button">📋 Copiar</button>) y pulsa <b>↻</b> en la tarjeta «Mi Estudio · Sincronizar». Debe poner <b>${esc(LATEST.extension)}</b>.</li>`}
-      <li>Recarga esta página y la de Electude (F5).</li>
-    </ol>
-    <p class="meta small">${fx?'Si el ZIP no se instala, abre la <a href="ayuda/instalar-zen.html" target="_blank" rel="noopener">guía de Zen</a>. El ZIP fuente se carga temporalmente; la instalación permanente exige un XPI firmado.':'¿No recuerdas la carpeta? En <code>'+page+'</code>, pulsa «Detalles» y mira «Cargada desde». '}</p>`;
-  const c = $('#extUpdCopy'); if(c) c.onclick = async () => { try{ await navigator.clipboard.writeText(page); toast('📋 Copiado: pégalo en la barra de direcciones'); }catch(e){ toast(page); } };
-  $('#extUpdDl').onclick = () => toast('⬇ Descargando la v' + LATEST.extension);
-  $('#extUpd').showModal();
+function extensionUpdateCard(browser){
+  return `<p>Tu versión ${esc(extVersion||'sin detectar')} · Nueva ${esc(LATEST.extension)}</p>
+    <div class="row"><a class="btn small primary" href="${browser.zip}" download>Descargar para ${esc(browser.name)}</a>
+    <a class="btn small" href="ayuda/activar-extension.html#actualizar">Ver con imágenes</a></div>
+    <ol class="steps">${extensionUpdateSteps(browser)}</ol>
+    <p class="meta small"><code>${esc(browser.page)}</code> <button class="btn small" type="button" data-copy-browser>Copiar dirección</button>${browser.temporary?'':' · Si no recuerdas la carpeta, búscala en los detalles de la extensión.'}</p>`;
+}
+function attachUpdateCopy(scope,browser){
+  const button=scope.querySelector('[data-copy-browser]');if(!button)return;
+  button.onclick=async()=>{try{await navigator.clipboard.writeText(browser.page);toast('Dirección copiada. Pégala en una pestaña nueva.');}catch{toast('Copia la dirección que aparece junto al botón.');}};
+}
+async function reloadWeb(button){
+  button.disabled=true;
+  const scope=new URL('./',location.href).href;
+  try{
+    const registration=navigator.serviceWorker?await navigator.serviceWorker.getRegistration(scope):null;
+    if(registration?.scope===scope)await registration.update();
+    if(window.caches){
+      const keys=await caches.keys();
+      await Promise.all(keys.filter(key=>key.startsWith('mi-estudio-v')).map(key=>caches.delete(key)));
+    }
+  }catch{}
+  location.reload();
+}
+function renderUpdBanner(showExtension=false){
+  const target=$('#verBanner'), browser=extensionBrowser();
+  const appNew=vLess(APP_VERSION,LATEST.app), extNew=showExtension||extOutdated();
+  if(!appNew&&!extNew){target.replaceChildren();return;}
+  const appStatus=appNew?`<p>Nueva versión ${esc(LATEST.app)}. Pulsa <strong>Actualizar web</strong> para recargar. Tus tareas y ajustes se conservan.</p><button class="btn small primary" id="verReload" type="button">Actualizar web</button>`:'<p>La web está al día. Cuando actualices la extensión, recarga esta pestaña.</p>';
+  const extStatus=extNew&&browser.zip&&!browser.mobile?extensionUpdateCard(browser):
+    extNew?'<p>Abre la guía en el ordenador para actualizar la extensión.</p><a class="btn small" href="ayuda/activar-extension.html#actualizar">Guía de actualización</a>':
+    '<p>Si necesitas instalar la extensión, elige tu navegador en la guía.</p><a class="btn small" href="ayuda/activar-extension.html">Descargas e instalación</a>';
+  target.innerHTML=`<div class="card"><strong>Actualizaciones de Mi Estudio</strong><div class="updateGrid">
+    <div><h3>Web</h3>${appStatus}</div><div><h3>Extensión</h3>${extStatus}</div></div></div>`;
+  const reload=$('#verReload');if(reload)reload.onclick=()=>reloadWeb(reload);
+  attachUpdateCopy(target,browser);
 }
 function renderExt(){
-  const box = $('#extBox'), card = $('#extCard'); if(!box) return;
-  card.hidden = isTouch() && !extVersion && !(isGecko() && platform() === 'android');
-  const oldExt = extOutdated();
-  if(oldExt){ box.innerHTML = `<div class="msg err">Tienes la extensión v${esc(extVersion)} y hay una nueva (v${esc(LATEST.extension)}). <button class="btn small primary" id="extOldBtn" type="button">Cómo actualizarla</button></div>`; $('#extOldBtn').onclick = showExtUpdate; return; }
-  if(extVersion&&extPermissions===false){box.innerHTML=`<div class="msg info">Extensión v${esc(extVersion)} instalada. Antes de usarla, completa los permisos iniciales.</div><button class="btn primary" id="extPrepare" type="button">Preparar permisos y comenzar</button>`;$('#extPrepare').onclick=()=>window.postMessage({type:'MS_EXT_OPEN_SETUP'},location.origin);return;}
-  if(extVersion){ box.innerHTML = `<div class="msg ok">✅ Extensión instalada (v${esc(extVersion)}). Pulsa <b>↻ Actualizar</b> arriba para sincronizar Moodle y Classroom con un clic.</div><div class="row"><button class="btn primary" id="extSyncNow" type="button">⚡ Sincronizar ahora</button></div><p class="small">Los permisos se preparan al instalar, antes de actuar. Puedes revisarlos en Mi Estudio → Opciones. En el panel de Electude, «Informar de un fallo» prepara un archivo para adjuntarlo al chat.</p><label class="check" style="margin-top:10px"><input type="checkbox" id="autoSyncChk" ${cfg.autoSync !== false ? 'checked' : ''}> <span>Actualizar automáticamente al abrir la app (si hace más de 1 hora)</span></label>`; $('#extSyncNow').onclick = () => extSync(); $('#autoSyncChk').onchange = e => { cfg.autoSync = e.target.checked; saveCfg(); toast(e.target.checked ? '✅ Se actualizará al abrir la app' : 'Actualización automática desactivada'); }; $('#extHelp').open = false; }
-  else { box.innerHTML = `<p class="meta small">Con ella, <b>↻ Actualizar</b> trae Moodle y Classroom solo, sin marcadores. Recomendado en el ordenador.</p><div class="row"><a class="btn primary" href="${extZip()}" download id="extDl">⬇ Descargar la extensión para ${isGecko() ? 'Zen / Firefox' : 'Chrome / Edge'}</a></div>`; $('#extHelpChrome').hidden = isGecko(); $('#extHelpFx').hidden = !isGecko(); $('#extHelp').open = true; $('#extDl').onclick = () => toast(isGecko()?'⬇ ZIP para Zen: carga temporal o firma de Mozilla. Abre la guía.':'⬇ Descargando: descomprímela y sigue los pasos'); }
+  const box=$('#extBox'),card=$('#extCard'),browser=extensionBrowser();if(!box)return;
+  card.hidden=isTouch()&&!extVersion&&!(isGecko()&&platform()==='android');
+  if(extOutdated()){
+    box.innerHTML='<button class="btn primary" id="extOldBtn" type="button">Ver actualización de la extensión</button>';
+    $('#extOldBtn').onclick=()=>{$('nav button[data-tab=pend]').click();$('#verBanner').scrollIntoView();};
+    return;
+  }
+  if(extVersion&&extPermissions===false){
+    box.innerHTML='<p>La extensión está instalada. Concede los permisos para empezar.</p><button class="btn primary" id="extPrepare" type="button">Conceder permisos</button>';
+    $('#extPrepare').onclick=()=>window.postMessage({type:'MS_EXT_OPEN_SETUP'},location.origin);return;
+  }
+  if(extVersion){
+    box.innerHTML=`<p class="meta small">Instalada · v${esc(extVersion)}</p><button class="btn primary" id="extSyncNow" type="button">Sincronizar ahora</button>
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="autoSyncChk" ${cfg.autoSync!==false?'checked':''}><span>Sincronizar al abrir si ha pasado una hora</span></label>`;
+    $('#extSyncNow').onclick=()=>extSync();
+    $('#autoSyncChk').onchange=e=>{cfg.autoSync=e.target.checked;saveCfg();};
+  }else if(browser.zip&&!browser.mobile){
+    box.innerHTML=`<a class="btn primary" href="${browser.zip}" download>Descargar para ${esc(browser.name)}</a>`;
+  }else box.innerHTML='<p>Consulta los navegadores compatibles en la guía.</p>';
 }
-$('#copyExtUrl').onclick = async () => { try{ await navigator.clipboard.writeText(/Edg\//.test(navigator.userAgent) ? 'edge://extensions' : 'chrome://extensions'); toast('✅ Copiado: pégalo en una pestaña nueva'); }catch(e){ toast('Escríbelo a mano en una pestaña nueva', 'err'); } };
 
 /* ---------- instalar (PWA) ---------- */
 let installEvt = null;
@@ -2955,7 +3039,15 @@ window.addEventListener('load', () => sync(false));
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 initTaskReminders();
 setTimeout(reminderFromHash,0);
-if(location.hash === '#cfg-ai'){ history.replaceState(null, '', location.pathname); $$('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'cfg')); $$('main section').forEach(x => x.classList.toggle('on', x.id === 'cfg')); const k = $('#gKey'); if(k) setTimeout(() => { k.scrollIntoView({block: 'center'}); k.focus(); }, 300); }
+function handleAISettingsLink(){
+  const target=location.hash;
+  if(target!=='#cfg-ai'&&target!=='#cfg-ai-add')return;
+  history.replaceState(null,'',location.pathname+location.search);
+  openAISettings('',target==='#cfg-ai-add');
+  if(target==='#cfg-ai')$(hasKey($('#aiProviderCfg').value)?'#aiProviderCfg':'#aiAdd').focus();
+}
+window.addEventListener('hashchange',handleAISettingsLink);
+handleAISettingsLink();
 // Electude: si ya está abierto, ir a esa pestaña en vez de abrir otra (abrir otra sesión hace que la anterior «caduque»)
 document.addEventListener('click', e => {
   const a = e.target.closest('#elecOpen'); if(!a || !extVersion || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -2963,10 +3055,17 @@ document.addEventListener('click', e => {
   window.postMessage({type: 'MS_EXT_OPEN_ELEC', url: a.href}, location.origin);
 }, true);
 checkVersions(); setInterval(checkVersions, 30 * 60e3); document.addEventListener('visibilitychange', () => { if(!document.hidden) checkVersions(); });
-if(location.hash === '#ext-update'){ history.replaceState(null, '', location.pathname); setTimeout(showExtUpdate, 1500); }
+function handleExtensionUpdateLink(){
+ if(location.hash!=='#ext-update')return;
+ history.replaceState(null,'',location.pathname+location.search);
+ $('nav button[data-tab=pend]').click();renderUpdBanner(true);
+ $('#verBanner').scrollIntoView();
+}
+window.addEventListener('hashchange',handleExtensionUpdateLink);handleExtensionUpdateLink();
 </script>
 <script src="microsoft.js"></script>
 <script src="microsoft-panel.js"></script>
 <script src="microsoft-local.js"></script>
+<script src="web-analytics.js" defer></script>
 </body>
 </html>

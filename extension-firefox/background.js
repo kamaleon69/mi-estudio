@@ -62,7 +62,7 @@ function handleMessage(m, sender, reply){
   if(m && m.type === 'keys'){ syncAISettings(m).then(reply, e => reply({error: e.message})); return true; }
   if(m && m.type === 'getAISettings'){ api.storage.local.get('ai').then(r => reply(Providers.publicSettings(r.ai || {}))); return true; }
   if(m && m.type === 'setAIProvider'){ selectAI(m).then(reply, e => reply({error: e.message})); return true; }
-  if(m && m.type === 'openApp'){ openAppTab('#cfg-ai'); }
+  if(m && m.type === 'openApp'){ openAppTab(m.add===true?'#cfg-ai-add':'#cfg-ai'); }
   if(m && m.type === 'openLocalAI'){ openLocalAI().then(reply, error => reply({error: error.message})); return true; }
   if(m && m.type === 'openLocalInternals'){ api.tabs.create({url: 'chrome://on-device-internals'}).catch(() => {}); return; }
   if(m && m.type === 'localStatus'){ localStatus().then(reply); return true; }

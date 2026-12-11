@@ -1,0 +1,14 @@
+name = "mi-estudio-estadisticas"
+main = "worker.mjs"
+compatibility_date = "2026-12-11"
+
+[vars]
+APP_ORIGIN = "https://kamaleon69.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mi-estudio-estadisticas"
+database_id = "REEMPLAZAR_POR_EL_ID_D1"
+
+[triggers]
+crons = ["20 3 * * *"]

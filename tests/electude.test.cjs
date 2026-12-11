@@ -372,7 +372,7 @@ test('los dos paquetes cargan el n√∫cleo antes del panel y conservan el mismo c√
   for(const browser of ['chrome', 'firefox']){
     const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../extension-' + browser + '/manifest.json')));
     assert.deepEqual(manifest.content_scripts[1].js, ['ai-providers.js', 'electude-core.js', 'electude-visual.js', 'diagnostics.js', 'electude.js']);
-    assert.equal(manifest.version, '2.3.9');
+    assert.equal(manifest.version, '2.4.0');
   }
   for(const filename of ['electude.js', 'electude-core.js', 'electude-visual.js', 'local-ai-core.js', 'local-ai.js', 'local-ai.html', 'local-ai.css', 'ollama.js', 'ai-providers.js', 'bridge.js', 'background.js']) assert.equal(fs.readFileSync(path.join(__dirname, '../extension-chrome', filename), 'utf8'), fs.readFileSync(path.join(__dirname, '../extension-firefox', filename), 'utf8'));
 });

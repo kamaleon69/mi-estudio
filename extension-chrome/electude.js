@@ -95,10 +95,10 @@
   <button class="fab" title="Ayuda IA (Mi Estudio) · arrástrame si tapo algo">💡</button>
   <div class="cd"><span class="cdt"></span><button class="cdx">Cancelar</button></div>
   <div class="panel"><div class="h"><span>💡 Ayuda IA · Mi Estudio · v${extensionVersion}</span><button class="x" title="Cerrar">✕</button></div>
-  <div class="b"><div class="upd"></div><div class="setupNotice" hidden><div class="warn"><span>Completa los permisos iniciales antes de comenzar.</span><button class="sm" data-setup>Preparar permisos</button></div></div><div class="providerRow"><label>API seleccionada<select class="providerSelect" aria-label="Proveedor de IA"></select></label><label class="geminiSlotRow" hidden>Clave de Gemini<select class="geminiSlot"><option value="primary">Principal</option><option value="secondary">Alternativa</option></select></label><a href="#" class="apiConfig">Configurar tokens y modelos</a><div class="providerStatus" role="status"></div></div><button class="go">🔍 Analizar la pregunta</button><div class="out"></div><details class="reading"><summary>Lectura del ejercicio</summary><div class="readingStatus" role="status">Pulsa Leer para comprobar el enunciado antes de consultar.</div><div class="readingText"></div><button type="button" class="sm" data-read>↻ Leer de nuevo · sin gastar API</button></details><div class="mode"><button data-m="precise" title="Usa un modelo más potente: tarda unos segundos más">🎯 Preciso</button><button data-m="fast" title="Modelo ligero: más rápido, se equivoca más">⚡ Rápido</button></div><label class="auto"><input type="checkbox" class="autoChk"><span class="sw"></span><span><b>Automático:</b> analizar cada vez que cambie el ejercicio</span></label>
+  <div class="b"><div class="upd"></div><div class="setupNotice" hidden><div class="warn"><span>Completa los permisos iniciales antes de comenzar.</span><button class="sm" data-setup>Preparar permisos</button></div></div><div class="providerRow"><label>IA activa<select class="providerSelect" aria-label="Proveedor de IA"></select></label><label class="geminiSlotRow" hidden>Clave de Gemini<select class="geminiSlot"><option value="primary">Principal</option><option value="secondary">Alternativa</option></select></label><div class="row"><button class="sm apiAdd" type="button">Añadir IA</button><button class="sm apiConfig" type="button">Editar claves</button></div><div class="providerStatus" role="status"></div></div><button class="go">🔍 Analizar la pregunta</button><div class="out"></div><details class="reading"><summary>Lectura del ejercicio</summary><div class="readingStatus" role="status">Pulsa Leer para comprobar el enunciado antes de consultar.</div><div class="readingText"></div><button type="button" class="sm" data-read>↻ Leer de nuevo · sin gastar API</button></details><div class="mode"><button data-m="precise" title="Usa un modelo más potente: tarda unos segundos más">🎯 Preciso</button><button data-m="fast" title="Modelo ligero: más rápido, se equivoca más">⚡ Rápido</button></div><label class="auto"><input type="checkbox" class="autoChk"><span class="sw"></span><span><b>Automático:</b> analizar cada vez que cambie el ejercicio</span></label>
   <div class="fill"><button type="button" class="fillToggle" aria-pressed="false">Autocompletar: OFF</button><label class="fillPace">Espera para hacer clic<select class="fillPreset"><option value="quick">Rápida · 0–2 s</option><option value="normal">Normal · 7–15 s</option><option value="slow">Lenta · 20–35 s</option><option value="custom">Personalizada</option></select></label><div class="times" hidden><label>Mínimo (segundos)<input class="fillMin" type="number" min="0" max="3600" step="0.1" value="7"></label><label>Máximo (segundos)<input class="fillMax" type="number" min="0" max="3600" step="0.1" value="15"></label></div><div class="fillStatus" role="status" aria-live="polite">Desactivado. Por defecto: entre 7 y 15 segundos.</div><button class="fillCancel" type="button" hidden>Cancelar esta respuesta</button></div>
   <label class="auto"><input type="checkbox" class="nextChk"><span class="sw"></span><span><b>Pasar solo:</b> avanza cuando Electude muestra la corrección en verde</span></label><div class="loc"></div>
-  <div class="note">Autocompletar usa el modo elegido, Preciso o Rápido, y hace clic en la opción de Electude; también rellena campos compatibles. El intervalo empieza al recibir esa respuesta; después pulsa tú «Comprovar». Los dibujos se señalan para que hagas clic tú. La IA puede equivocarse.</div><div class="fill"><button class="sm reportError" type="button" style="width:100%">🐞 La respuesta es errónea / Informar de un fallo</button><div class="reportStatus" role="status"></div></div><div class="note"><a href="#" class="diag">🛠 Copiar diagnóstico</a> (si algo no se marca bien, pégamelo)</div></div></div>`;
+  <div class="note">Autocompletar usa el modo elegido, Preciso o Rápido, y hace clic en la opción de Electude; también rellena campos compatibles. El intervalo empieza al recibir esa respuesta; después pulsa tú «Comprovar». Los dibujos se señalan para que hagas clic tú. La IA puede equivocarse.</div><div class="fill"><button class="sm reportError" type="button" style="width:100%">🐞 La respuesta es errónea / Informar de un fallo</button><div class="reportStatus" role="status"></div></div><div class="note"><a href="#" class="diag">🛠 Copiar diagnóstico</a></div><div class="note"><a href="https://kamaleon69.github.io/mi-estudio/guia/" target="_blank" rel="noopener noreferrer">Guía y apoyo a Mi Estudio ↗</a></div></div></div>`;
   const $ = s => root.querySelector(s);
   const panel = $('.panel'), fab = $('.fab'), go = $('.go'), out = $('.out');
   const open = v => {
@@ -620,20 +620,28 @@
   async function renderProviders(settings){
     apiSettings = settings && settings.available ? settings : await send({type: 'getAISettings'});
     if(!apiSettings || !apiSettings.available) return;
-    $('.providerSelect').innerHTML = Object.entries(Providers.NAMES).map(([value, name]) => `<option value="${value}" ${apiSettings.available[value] ? '' : 'disabled'}>${esc(name)}${apiSettings.available[value] ? '' : ' · sin token'}</option>`).join('');
-    $('.providerSelect').value = apiSettings.provider;
-    $('.geminiSlotRow').hidden = apiSettings.provider !== 'gemini';
+    const options=Object.entries(Providers.NAMES).filter(([id])=>apiSettings.available[id]);
+    const valid=!!apiSettings.available[apiSettings.provider];
+    $('.providerSelect').innerHTML=(valid?'':'<option value="">'+(options.length?'Elige una IA':'Aún no has añadido una IA')+'</option>')+
+      options.map(([value,name])=>`<option value="${value}">${esc(name)}</option>`).join('');
+    $('.providerSelect').value=valid?apiSettings.provider:'';
+    $('.providerSelect').disabled=options.length===0;
+    $('.apiConfig').hidden=options.length===0;
+    $('.apiAdd').disabled=options.length===Object.keys(Providers.NAMES).length;
+    $('.geminiSlotRow').hidden = apiSettings.provider !== 'gemini' || !apiSettings.primary || !apiSettings.secondary;
     $('.geminiSlot').value = apiSettings.geminiSlot;
     $('.geminiSlot option[value=primary]').disabled = !apiSettings.primary;
     $('.geminiSlot option[value=secondary]').disabled = !apiSettings.secondary;
   }
   async function changeProvider(){
+    if(!$('.providerSelect').value)return;
     const result = await send({type: 'setAIProvider', provider: $('.providerSelect').value, geminiSlot: $('.geminiSlot').value});
     $('.providerStatus').textContent = result && result.error || 'API seleccionada. Se usará en el próximo análisis.';
     await renderProviders(result);
   }
   $('.providerSelect').onchange = changeProvider; $('.geminiSlot').onchange = changeProvider;
-  $('.apiConfig').onclick = event => { event.preventDefault(); send({type: 'openApp'}); };
+  $('.apiConfig').onclick = () => send({type:'openApp'});
+  $('.apiAdd').onclick = () => send({type:'openApp',add:true});
   api.storage.onChanged.addListener((changes, area) => { if(area === 'local' && changes.ai) renderProviders(); });
   renderProviders();
   // ---------- IA local: sesión en una página propia de la extensión ----------
@@ -1266,8 +1274,8 @@
         lastFinal = null; cancelFill('error');
         if(r && r.quota) aiPausedUntil = Math.max(aiPausedUntil, r.retryAt || Date.now() + 60000);
         if(fillSettings.enabled) fillStatus(r && r.quota ? 'Autocompletado en pausa por la cuota de IA. Revisa cuándo se podrá reintentar o cambia el proveedor en Ajustes.' : 'No se ha podido obtener una respuesta final. Revisa el error y vuelve a analizar.', true);
-        out.innerHTML = `<div class="err">${esc(r && r.error || 'No se pudo contactar con la IA.')}</div>` + (r && r.nokey ? '<div class="row"><button class="sm" data-cl>✳ Preguntar en Claude</button><button class="sm" data-app>🔑 Añadir clave</button></div>' : '');
-        const b = out.querySelector('[data-app]'); if(b) b.onclick = () => send({type: 'openApp'});
+        out.innerHTML = `<div class="err">${esc(r && r.error || 'No se pudo contactar con la IA.')}</div>` + (r && r.nokey ? '<div class="row"><button class="sm" data-cl>✳ Preguntar en Claude</button><button class="sm" data-app>Añadir IA</button></div>' : '');
+        const b = out.querySelector('[data-app]'); if(b) b.onclick = () => send({type:'openApp',add:true});
         const c = out.querySelector('[data-cl]'); if(c) c.onclick = () => send({type: 'openClaude', q: r.prompt || ''});
         if(r && r.needVision){
           out.insertAdjacentHTML('beforeend', '<div class="row"><button class="sm" data-shot>Abrir preparación de permisos</button></div>');
@@ -1465,7 +1473,9 @@
       const pointMode=!dragMode&&!observation&&(registry.drawing||!hasControls&&Core.pointQuestion(question));
       if(pointMode)registry.drawing=true;
       let manualQuiz=!hasControls&&!pointMode&&!dragMode ? Core.visibleQuiz(question)||Core.visibleQuiz(pageText()) : '';
-      const findScreenRows=!dragMode&&!pointMode&&!registry.fields.length&&Boolean(manualQuiz||force===true||registry.choices.length||registry.vfs.length);
+      const nativeVF=useMode==='fast'&&registry.vfs.length>0&&registry.choices.length===0&&
+        registry.vfs.every(row=>row.binding==='labels'&&[row.no,row.yes].every(control=>control?.matches('input[type=radio]')));
+      const findScreenRows=!dragMode&&!pointMode&&!nativeVF&&!registry.fields.length&&Boolean(manualQuiz||force===true||registry.choices.length||registry.vfs.length);
       renderReading(curBox,registry,question);
       lastAttempt={at:new Date().toISOString(),question,controls:reportRegistry(registry),ctx:null,result:null,rawResult:null,prompt:''};reportTrace.add('analizar',{modo:mode,controles:JSON.parse(Core.structureKey(registry))});
       const imageOption = curBox && [...curBox.querySelectorAll('img,canvas,svg')].some(el=>{
@@ -1604,6 +1614,9 @@
           const reviewPacket=Core.vfPacket(reviewContext,limit);
           reviewContext.theory=reviewPacket.theory;
           reviewing=true;
+          if(useMode==='fast'&&rows.length<ctx.vfContext.rows.length){
+            render(result,{...ctx,provisional:true,pre:['Revisando las afirmaciones que faltan…']});
+          }
           const revision=await send({...request,text:reviewPacket.text,reviewVF:true});
           if(!current(ctx)||activityCompleted(activityBox(),registryFor(activityBox())))return;
           if(revision?.text&&!revision.error){
@@ -1657,20 +1670,20 @@
     }
   }
   go.onclick = () => analyze(true);
-  let mode = 'precise';
+  let mode = 'fast';
   const setMode = (m, save) => {
     mode = m === 'fast' ? 'fast' : 'precise';
     root.querySelectorAll('.mode button').forEach(b => {
       b.classList.toggle('on', b.dataset.m === mode);
       b.setAttribute('aria-pressed', String(b.dataset.m === mode));
       b.disabled = false;
-      if(b.dataset.m === 'fast') b.title = 'Modelo ligero: más rápido, se equivoca más';
+      if(b.dataset.m === 'fast') b.title = 'Prioriza la velocidad y revisa las filas que lo necesitan';
     });
     if(save){ api.storage.local.set({elecMode: mode}); cancelAnalysis(); cancelFill('mode'); lastFinal = null; lastSig = ''; scheduleAuto(300); }
   };
   root.querySelectorAll('.mode button').forEach(b => b.onclick = () => setMode(b.dataset.m, true));
-  setMode('precise');
-  try{ const g = api.storage.local.get('elecMode'); if(g && g.then) g.then(r => setMode(r.elecMode || 'precise')); else api.storage.local.get('elecMode', r => setMode(r.elecMode || 'precise')); }catch(e){}
+  setMode('fast');
+  try{ const g = api.storage.local.get('elecMode'); if(g && g.then) g.then(r => setMode(r.elecMode || 'fast')); else api.storage.local.get('elecMode', r => setMode(r.elecMode || 'fast')); }catch(e){}
   let updChecked = false;
   async function showUpdate(){
     if(updChecked) return; updChecked = true;
