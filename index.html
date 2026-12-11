@@ -327,6 +327,37 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
   </section>
 
   <section id="cfg">
+    <div class="card" id="accountCard" style="border-color:var(--accent)">
+      <strong>Cuenta y sincronización</strong>
+      <p class="small">Accede a tus tareas desde el ordenador y el móvil con la misma cuenta.</p>
+      <p class="meta small" id="accountStatus" role="status">Comprobando el servicio de cuentas…</p>
+      <form id="accountForm" hidden>
+        <button class="btn primary" id="accountGoogle" type="button">Continuar con Google</button>
+        <details style="margin-top:12px"><summary>Correo y contraseña</summary>
+          <label for="accountUser">Correo electrónico</label>
+          <input type="email" id="accountUser" autocomplete="username" autocapitalize="none" required>
+          <label for="accountPassword">Contraseña de Mi Estudio</label>
+          <input type="password" id="accountPassword" autocomplete="current-password" required minlength="8" maxlength="128">
+          <div class="row" style="margin-top:8px">
+            <button type="submit" class="btn primary">Iniciar sesión</button>
+            <button type="submit" class="btn" id="accountRegister">Crear cuenta</button>
+            <button type="button" class="btn" id="accountReset">Recuperar contraseña</button>
+          </div>
+        </details>
+      </form>
+      <div id="accountSession" hidden>
+        <p id="accountEmail" style="overflow-wrap:anywhere"></p>
+        <div class="row">
+          <button type="button" class="btn primary" id="accountEnable" hidden>Activar sincronización</button>
+          <button type="button" class="btn primary" id="accountVerify" hidden>Ya he verificado el correo</button>
+          <button type="button" class="btn" id="accountResend" hidden>Reenviar enlace</button>
+          <button type="button" class="btn primary" id="accountSyncNow" hidden>Sincronizar ahora</button>
+          <button type="button" class="btn" id="accountDisable" hidden>Pausar sincronización</button>
+          <button type="button" class="btn" id="accountSignOut">Cerrar sesión</button>
+        </div>
+        <p class="meta small">Al activar la sincronización se comparte con tu cuenta la lista de tareas de este dispositivo. La copia local sigue disponible al cerrar sesión.</p>
+      </div>
+    </div>
     <div class="card" id="trafficConsent" hidden>
       <strong>Estadísticas de uso</strong>
       <label class="check"><input id="trafficOptIn" type="checkbox"> Compartir estadísticas de visitas</label>
@@ -350,7 +381,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
     </div>
 
     <div class="card" style="border-color:#7b3fe4">
-      <strong>📱 Sincronizar el móvil</strong>
+      <strong>📱 Pasar tareas con QR</strong>
       <div id="mobSyncBox"></div>
       <details class="help"><summary><span class="i">i</span> ¿Por qué hace falta el ordenador?</summary><div class="hb">
         <p>Moodle y Classroom solo dejan leer las tareas desde tu sesión en el navegador del ordenador (con el marcador ⚡). El móvil recibe esa lista con un QR: así no tienes que configurar nada en el teléfono.</p>
@@ -675,6 +706,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
 <script src="ai-providers.js"></script>
 <script src="device.js"></script>
 <script src="logo-navigation.js"></script>
+<script src="account-sync-core.js"></script>
 <script src="browser-install.js"></script>
 <script src="task-document.js"></script>
 <script src="task-autofill.js"></script>
@@ -725,6 +757,7 @@ const GEMINI_FAST = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemin
 let data = store.get('cache', {moodle:{tasks:[], courses:[]}, classroom:{tasks:[], courses:[]}, at:0});
 data.electude = data.electude || {tasks: [], courses: []};
 let manual = store.get('manual', []);
+let accountClient;
 let filter = 'all';
 let gToken = null, gExp = 0;
 try{ const t = JSON.parse(sessionStorage.getItem('me_g') || 'null'); if(t && t.exp > Date.now()){ gToken = t.tok; gExp = t.exp; } }catch(e){}
@@ -957,7 +990,8 @@ function requestTaskMaterials(task){
 
 /* ---------- sincronizar ---------- */
 let syncing = false, syncNote = '', stickyMsg = false;
-const hasMarkerData = () => ['moodle', 'classroom', 'electude'].some(k => data[k] && data[k].via === 'marcador');
+const hasTaskList = source => ['marcador','cuenta'].includes(data[source]?.via);
+const hasMarkerData = () => ['moodle', 'classroom', 'electude'].some(hasTaskList);
 async function sync(interactive = false){
   if(syncing) return; syncing = true;
   $('#syncBtn').innerHTML = '<span class="spin"></span>'; if(!stickyMsg) msg('');
@@ -980,7 +1014,7 @@ function syncAgo(ts){
 }
 function renderUpd(){
   const rows = [['moodle', 'Moodle'], ['classroom', 'Classroom']].map(([k, n]) => {
-    const d = data[k] || {}, ok = d.via === 'marcador';
+    const d = data[k] || {}, ok = hasTaskList(k);
     const old = !ok || Date.now() - (d.at || 0) > 24 * 3600e3;
     return `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><span class="badge b-${k}">${n}</span> ${ok ? d.tasks.length + ' tareas' : 'sin sincronizar'}</span><span class="small" style="color:${old ? 'var(--warn)' : 'var(--ok)'}">${ok ? syncAgo(d.at) : '—'}</span></div>`;
   }).join('');
@@ -1025,7 +1059,7 @@ $('#updSync').onclick = () => {
 let view = 'pending';
 function reviewIssues(items){
   const now = Date.now(), out = [];
-  ['moodle', 'classroom'].forEach(k => { const d = data[k]; if(d && d.via === 'marcador' && now - (d.at || 0) > 24 * 3600e3) out.push({kind: 'stale', src: k, text: `${SRC[k]}: datos de ${syncAgo(d.at)}. Pueden haber cambiado entregas o notas.`}); });
+  ['moodle', 'classroom'].forEach(k => { const d = data[k]; if(hasTaskList(k) && now - (d.at || 0) > 24 * 3600e3) out.push({kind: 'stale', src: k, text: `${SRC[k]}: datos de ${syncAgo(d.at)}. Pueden haber cambiado entregas o notas.`}); });
   items.forEach(t => {
     if(t.manual && !t.done && t.due && t.due < now) out.push({kind: 'task', t, text: 'Electude: venció y no está marcada como hecha'});
     else if(t.overridden) out.push({kind: 'task', t, text: 'La marcaste tú como entregada; la plataforma aún no lo confirma'});
@@ -1037,7 +1071,7 @@ function renderReview(items, attention){
   const hiddenCount = hidden.size;
   let html = `<div class="card"><div class="row" style="justify-content:space-between"><strong>🧹 Revisar tareas y entregas</strong><button class="btn small primary" id="revSync" type="button">⚡ Sincronizar ahora</button></div>
     <p class="meta small">Aquí ves todo lo que puede estar desfasado. Comprueba cada tarea, márcala como entregada si la entregaste por otra vía, o elimínala si ya no te interesa.</p>
-    <div class="small">${['moodle', 'classroom'].map(k => { const d = data[k] || {}; return `<span class="badge b-${k}">${SRC[k]}</span> ${d.via === 'marcador' ? 'sincronizado ' + syncAgo(d.at) : 'sin sincronizar'}`; }).join(' &nbsp; ')}</div></div>`;
+    <div class="small">${['moodle', 'classroom'].map(k => { const d = data[k] || {}; return `<span class="badge b-${k}">${SRC[k]}</span> ${hasTaskList(k) ? 'sincronizado ' + syncAgo(d.at) : 'sin sincronizar'}`; }).join(' &nbsp; ')}</div></div>`;
   html += `<h2>⚠️ Posiblemente desfasadas (${attention.length})</h2>` + (attention.length ? attention.map(a => a.kind === 'stale'
       ? `<div class="card small">🕒 ${esc(a.text)}</div>`
       : `<div class="card task" data-id="${esc(a.t.id)}"><div class="bar ${a.t.src}"></div><div class="body"><div class="t">${esc(a.t.title)}</div><div class="meta"><span class="badge b-${a.t.src}">${SRC[a.t.src]}</span> ${esc(a.text)}</div></div>
@@ -1141,11 +1175,12 @@ function renderPending(){
   }
   const empty = {pending: '🎉 No tienes nada pendiente (o aún no has sincronizado tus plataformas).', missing: '👏 No tienes tareas sin presentar.', done: 'Aquí verás tus tareas entregadas y sus notas. Sincroniza Moodle y Classroom con el marcador ⚡ para traerlas.'};
   const noData = !hasMarkerData() && !cfg.moodleToken;
-  const oldest = Math.min(...['moodle', 'classroom'].filter(k => data[k] && data[k].via === 'marcador').map(k => data[k].at || 0));
+  const oldest = Math.min(...['moodle', 'classroom'].filter(hasTaskList).map(k => data[k].at || 0));
   if(!noData && isFinite(oldest) && Date.now() - oldest > 24 * 3600e3 && !extBusy) html = `<div class="msg info">🕒 Algunas tareas son de <b>${syncAgo(oldest)}</b> y pueden estar desfasadas. <button class="btn small primary" type="button" id="staleSync">↻ Actualizar</button></div>` + html;
   if(noData && isTouch() && view === 'pending'){
     const iosApp = platform() === 'ios' && (matchMedia('(display-mode: standalone)').matches || navigator.standalone);
     html = `<div class="bigcard"><h3>📱 Trae tus tareas del ordenador</h3>
+      <button class="btn small" type="button" id="mobileAccountLink">Abrir cuenta y sincronización</button>
       <ol class="small" style="text-align:left;padding-left:18px">
         <li>En tu ordenador, abre Mi Estudio y pulsa <b>📱 Al móvil</b>.</li>
         <li>Abre la <b>cámara</b> de este móvil, apunta al QR y toca el enlace.</li>
@@ -1155,6 +1190,8 @@ function renderPending(){
       <p class="meta small">¿Aún no lo tienes en el ordenador? Abre <b>${esc(appUrl().replace(/^https:\/\//, ''))}</b> en el PC y sigue «⚡ Conectar Moodle y Classroom» en Ajustes.</p></div>` + html;
   }
   $('#pendList').innerHTML = html || `<div class="empty">${empty[view]}</div>`;
+  const mobileAccount=$('#mobileAccountLink');
+  if(mobileAccount)mobileAccount.onclick=()=>{$('nav button[data-tab=cfg]').click();window.scrollTo(0,0);};
   const bp = $('#bigPaste'); if(bp) bp.onclick = pasteSync;
   const ss = $('#staleSync'); if(ss) ss.onclick = () => $('#syncBtn').click();
   $$('#pendList .task').forEach(el => el.onclick = () => openTask(items.find(t => t.id === el.dataset.id)));
@@ -1641,7 +1678,7 @@ function renderStudy(){
   } else if(data.moodle.courses.length){
     html += '<h2>Moodle</h2>' + data.moodle.courses.map(c => `<div class="card"><details data-mc="${c.id}"><summary><span class="badge b-moodle">Moodle</span> ${esc(c.name)}</summary><div class="mc-body"><p class="meta"><span class="spin"></span> Cargando…</p></div></details></div>`).join('');
   }
-  if(data.classroom.courses.length && data.classroom.via === 'marcador'){
+  if(data.classroom.courses.length && hasTaskList('classroom')){
     html += '<h2>Classroom</h2>' + data.classroom.courses.map(c => `<div class="card row"><span style="flex:1"><span class="badge b-classroom">Classroom</span> ${esc(c.name)}</span><a class="btn small" href="${esc(c.url)}" target="_blank" rel="noopener">Abrir ↗</a></div>`).join('');
   } else if(data.classroom.courses.length){
     html += '<h2>Classroom</h2>' + data.classroom.courses.map((c, i) => `<div class="card"><details><summary><span class="badge b-classroom">Classroom</span> ${esc(c.name)} <span class="meta">${esc(c.section)}</span></summary>
@@ -1732,7 +1769,7 @@ $('#pSave').onclick = () => {
   cfg.classroomEmail = em; cfg.syncFrom = $('#pFrom').value || '2026-09-01';
   saveCfg(); renderAll(); $('#pSaved').textContent = 'Guardado ✓'; setTimeout(() => $('#pSaved').textContent = '', 2500); toast('✅ Direcciones guardadas');
 };
-$('#wipe').onclick = async () => { if(!confirm('¿Borrar tokens, borradores y tareas guardadas en este dispositivo?')) return; await reminderClient?.disable().catch(()=>{}); Object.keys(localStorage).filter(k => k.startsWith('me_')).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); try{ sessionStorage.setItem('me_wiped', '1'); }catch(e){} location.reload(); };
+$('#wipe').onclick = async () => { if(!confirm('¿Borrar tokens, borradores y tareas guardadas en este dispositivo?')) return; await reminderClient?.disable().catch(()=>{}); await accountClient?.signOut().catch(()=>{}); Object.keys(localStorage).filter(k => k.startsWith('me_')).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); try{ sessionStorage.setItem('me_wiped', '1'); }catch(e){} location.reload(); };
 
 /* ======================================================================
    ASISTENTE IA (Claude / Gemini)
@@ -2295,7 +2332,7 @@ function renderAICfg(){
   if(document.activeElement!==$('#aiSys'))$('#aiSys').value=cfg.aiSystem||DEFAULT_SYS;
 }
 
-function renderAll(){ queueTaskReminders(); renderPending(); renderStudy(); renderElec(); renderCfg(); renderAICfg(); renderBookmarklet(); renderInstall(); renderMobSync(); renderAIBtn(); renderPhoneBits(); renderExt(); const pr = $('#pasteRow'); if(pr) pr.hidden = !isTouch() || !hasMarkerData(); }
+function renderAll(){ queueTaskReminders(); renderPending(); renderStudy(); renderElec(); renderCfg(); renderAICfg(); renderBookmarklet(); renderInstall(); renderMobSync(); renderAIBtn(); renderPhoneBits(); renderExt(); const pr = $('#pasteRow'); if(pr) pr.hidden = !isTouch() || !hasMarkerData(); accountClient?.queue(); }
 
 /* ---------- aviso al abrir cualquier enlace externo ---------- */
 document.addEventListener('click', e => {
@@ -2641,7 +2678,7 @@ function renderBookmarklet(){
   if(!hasMarkerData() && !cfg.moodleToken) $('#bmHelp').open = true;
   a.href = bookmarkletCode();
   a.onclick = e => { e.preventDefault(); $('#bmStatus').innerHTML = '<span style="color:var(--warn)">Arrástralo a la barra de marcadores (no hagas clic aquí).</span>'; toast(isTouch() ? 'En el móvil usa «Copiar código del marcador»' : 'Arrástralo a la barra de marcadores ↑', 'err'); };
-  const parts = ['moodle', 'classroom', 'electude'].filter(k => data[k] && data[k].via === 'marcador').map(k => `${SRC[k]}: ${data[k].tasks.length} tareas · ${new Date(data[k].at).toLocaleString('es-ES', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}`);
+  const parts = ['moodle', 'classroom', 'electude'].filter(hasTaskList).map(k => `${SRC[k]}: ${data[k].tasks.length} tareas · ${new Date(data[k].at).toLocaleString('es-ES', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}`);
   $('#bmStatus').textContent = parts.length ? 'Última sincronización — ' + parts.join(' | ') : '';
 }
 $('#bmCopy').onclick = $('#bmCopy2').onclick = async e => { try{ await navigator.clipboard.writeText(bookmarkletCode()); e.target.textContent = 'Copiado ✓'; toast('✅ Código del marcador copiado'); }catch(err){ toast('No se pudo copiar: inténtalo de nuevo', 'err'); } };
@@ -2695,7 +2732,7 @@ window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
 const extensionBrowser=()=>MiEstudioBrowser.detect(navigator.userAgent);
 const isGecko=()=>extensionBrowser().temporary===true;
 /* ---------- avisos de versión nueva (lee version.json de GitHub) ---------- */
-const APP_VERSION = '2026.12.11.5';
+const APP_VERSION = '2026.12.11.7';
 let LATEST = {app: APP_VERSION, extension: '2.4.1'};
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
 const extOutdated = () => !!extVersion && vLess(extVersion, LATEST.extension);
@@ -2842,7 +2879,7 @@ async function zipDecode(code){
 }
 function xferPayload(onlyOpen){
   const slim = t => ({id: t.id, title: (t.title || '').slice(0, 90), course: (t.course || '').slice(0, 60), due: t.due || null, dueText: t.dueText || undefined, url: t.url, kind: t.kind || undefined, action: t.action || undefined, late: t.late || undefined, status: t.status || undefined, grade: t.grade || undefined});
-  const pick = k => data[k] && data[k].via === 'marcador' ? {at: data[k].at, tasks: data[k].tasks.filter(t => !onlyOpen || !['submitted', 'graded'].includes(statusOf(t))).map(slim), courses: (data[k].courses || []).map(c => ({id: c.id, name: (c.name || '').slice(0, 60), url: c.url}))} : null;
+  const pick = k => ['marcador','cuenta'].includes(data[k]?.via) ? {at: data[k].at, tasks: data[k].tasks.filter(t => !onlyOpen || !['submitted', 'graded'].includes(statusOf(t))).map(slim), courses: (data[k].courses || []).map(c => ({id: c.id, name: (c.name || '').slice(0, 60), url: c.url}))} : null;
   return {v: 2, at: Date.now(), cfg: {moodleUrl: cfg.moodleUrl, electudeUrl: cfg.electudeUrl, classroomUrl: cfg.classroomUrl},
     moodle: pick('moodle'), classroom: pick('classroom'), electude: pick('electude'), manual: manual.map(t => ({id: t.id, title: t.title, due: t.due, note: t.note, done: t.done}))};
 }
@@ -3041,6 +3078,30 @@ renderAll();
 window.addEventListener('load', () => sync(false));
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 initTaskReminders();
+const accountCore=globalThis.MiEstudioAccountSync;
+function captureAccount(){return accountCore.capture({data,manual,hidden,over:overrides});}
+function applyAccount(state){
+  const previous=captureAccount();
+  if(accountCore.same(previous,state))return;
+  for(const source of accountCore.sources){
+    const incoming=state.platforms[source];
+    if(!incoming||accountCore.same(previous.platforms[source],incoming))continue;
+    data[source]={...incoming,via:'cuenta',tasks:incoming.tasks.map(task=>({...task,src:source}))};
+    data.at=Math.max(data.at||0,incoming.at);
+  }
+  if(!accountCore.same(previous.manual,state.manual)){
+    const localManual=new Map(manual.map(task=>[task.id,task]));
+    manual=Object.values(state.manual).map(task=>({...localManual.get(task.id),...task,src:'electude',manual:true}));
+    store.set('manual',manual);
+  }
+  hidden=new Set(Object.keys(state.hidden));
+  overrides=Object.assign(Object.create(null),state.over);
+  saveHidden();saveOver();store.set('cache',data);
+  renderAll();renderUpd();
+}
+import('./account-sync.js').then(({mountAccount})=>{
+  accountClient=mountAccount({store,capture:captureAccount,apply:applyAccount});
+}).catch(()=>{$('#accountStatus').textContent='No se pudo cargar el inicio de sesión.';});
 setTimeout(reminderFromHash,0);
 function handleAISettingsLink(){
   const target=location.hash;

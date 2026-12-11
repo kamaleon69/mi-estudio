@@ -7,3 +7,4 @@ exclude:
   - notificaciones/worker.mjs
   - notificaciones/webpush.mjs
   - notificaciones/wrangler.toml
+  - cuentas

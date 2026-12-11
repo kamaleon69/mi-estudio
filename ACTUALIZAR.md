@@ -1,6 +1,8 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.11.6** · Extensión **2.4.1**
+Web **2026.12.11.7** · Extensión **2.4.1**
+
+La cuenta de Mi Estudio se prepara en Firebase una vez con las [instrucciones de configuración](cuentas/README.md). Después, los usuarios acceden desde **Ajustes → Cuenta y sincronización**. En móvil y ordenador, mantén pulsado el logo durante cinco segundos para abrir el acceso de administrador.
 
 ## Instalación, IA y avisos de versión
 
@@ -232,7 +234,7 @@ Se ejecutaron 128 pruebas con controles y proveedores simulados. Se comprobó ta
 
 ### Publicar cada versión desde GitHub
 
-El flujo **Publicar extensión** comprueba los paquetes cuando cambia `version.json` en la rama `main`. Cada canal se habilita con su propia variable del repositorio. También puedes iniciar el flujo desde **Actions** una vez que actives un canal.
+El flujo **Publicar extensión** comprueba los paquetes cuando cambia un manifiesto de la extensión en la rama `main`. Cada canal se habilita con su propia variable del repositorio. También puedes iniciar el flujo desde **Actions** una vez que actives un canal.
 
 | Canal | Primera publicación | Variables y secretos de GitHub |
 |---|---|---|
