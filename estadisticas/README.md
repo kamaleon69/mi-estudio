@@ -5,8 +5,14 @@ El panel muestra las visitas aceptadas, las conexiones distintas por día y las 
 ## Publicar desde GitHub
 
 1. En Cloudflare, copia el ID de tu cuenta y genera un token de API para esa cuenta con los permisos **Workers Scripts: Edit** y **D1: Edit**.
-2. En **Settings → Secrets and variables → Actions**, crea la variable `CLOUDFLARE_ACCOUNT_ID` y los secretos `CLOUDFLARE_API_TOKEN` y `MI_ESTUDIO_ADMIN_CODE`. El último guarda el código que usarás para entrar, de 12 a 128 caracteres.
-3. En **Actions → Publicar administración**, pulsa **Run workflow** en `main`. El flujo reutiliza o crea la base D1, aplica el esquema y comprueba la página de acceso. En el resumen del flujo aparece la dirección HTTPS del Worker.
+2. Abre **Settings → Secrets and variables → Actions** en el repositorio. Usa las pestañas **Variables** y **Secrets** de esa página para crear estas entradas de repositorio.
+
+   | Pestaña | Nombre exacto | Valor |
+   | --- | --- | --- |
+   | Variables | `CLOUDFLARE_ACCOUNT_ID` | ID de tu cuenta Cloudflare, de 32 caracteres hexadecimales |
+   | Secrets | `CLOUDFLARE_API_TOKEN` | Token de API de Cloudflare con permiso para Workers y D1 |
+   | Secrets | `MI_ESTUDIO_ADMIN_CODE` | Código para entrar al panel, de 12 a 128 caracteres |
+3. En **Actions → Publicar administración**, pulsa **Run workflow** en `main`. El flujo reutiliza o crea la base D1, aplica el esquema y comprueba la página de acceso. En el resumen del flujo aparece la dirección HTTPS del Worker. Si falta algún dato, la comprobación inicial indica su nombre en **Annotations**.
 4. Pon esa dirección en `serviceUrl` dentro de `analytics-config.json` en la rama `main`. Cuando se publique la web, mantén pulsado el logo durante cinco segundos para entrar.
 
 [Crear el token](https://dash.cloudflare.com/profile/api-tokens) · [Configurar GitHub Actions](https://github.com/kamaleon69/mi-estudio/settings/secrets/actions) · [Abrir Publicar administración](https://github.com/kamaleon69/mi-estudio/actions/workflows/desplegar-administracion.yml)

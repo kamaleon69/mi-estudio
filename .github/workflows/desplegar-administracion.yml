@@ -16,6 +16,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
+      - name: Comprobar la configuración de GitHub
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MI_ESTUDIO_ADMIN_CODE: ${{ secrets.MI_ESTUDIO_ADMIN_CODE }}
+        run: |
+          incomplete=0
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            printf '%s\n' '::error::Falta el secreto de repositorio CLOUDFLARE_API_TOKEN. Créalo en Settings → Secrets and variables → Actions → Secrets.'
+            incomplete=1
+          fi
+          if [[ -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            printf '%s\n' '::error::Falta CLOUDFLARE_ACCOUNT_ID. Guarda el ID de tu cuenta Cloudflare en Settings → Secrets and variables → Actions → Variables.'
+            incomplete=1
+          elif [[ ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-fA-F]{32}$ ]]; then
+            printf '%s\n' '::error::CLOUDFLARE_ACCOUNT_ID debe ser el ID de cuenta de 32 caracteres hexadecimales.'
+            incomplete=1
+          fi
+          if [[ -z "$MI_ESTUDIO_ADMIN_CODE" ]]; then
+            printf '%s\n' '::error::Falta el secreto de repositorio MI_ESTUDIO_ADMIN_CODE. Guarda allí el código con el que entrarás al panel.'
+            incomplete=1
+          elif (( ${#MI_ESTUDIO_ADMIN_CODE} < 12 || ${#MI_ESTUDIO_ADMIN_CODE} > 128 )); then
+            printf '%s\n' '::error::MI_ESTUDIO_ADMIN_CODE debe tener de 12 a 128 caracteres.'
+            incomplete=1
+          fi
+          exit "$incomplete"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -28,11 +54,7 @@ jobs:
         working-directory: estadisticas
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           MI_ESTUDIO_ADMIN_CODE: ${{ secrets.MI_ESTUDIO_ADMIN_CODE }}
         run: |
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$MI_ESTUDIO_ADMIN_CODE" ]]; then
-            printf '%s\n' 'Añade la variable CLOUDFLARE_ACCOUNT_ID y los secretos CLOUDFLARE_API_TOKEN y MI_ESTUDIO_ADMIN_CODE en Settings → Secrets and variables → Actions.' >&2
-            exit 1
-          fi
           MI_ESTUDIO_WRANGLER_BIN="$RUNNER_TEMP/mi-estudio-wrangler/node_modules/.bin/wrangler" bash desplegar.sh
