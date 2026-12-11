@@ -82,6 +82,7 @@ details.help code{background:var(--card);border:1px solid var(--line);border-rad
 details.help .tip{background:var(--card);border-left:3px solid var(--warn);padding:6px 10px;border-radius:6px;margin-top:8px;font-size:13px}
 .check{display:flex;gap:8px;align-items:flex-start}.check input{width:auto;margin-top:3px}
 /* ---- Asistente IA y Lens ---- */
+.support-link{align-self:center;white-space:nowrap;display:inline-flex;align-items:center;min-height:42px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-weight:650;font-size:13px;text-decoration:none}.support-link:hover,.support-link:focus-visible{border-color:var(--accent);outline-offset:3px}
 #dock{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px;z-index:20}
 .fab{border:0;border-radius:999px;height:52px;padding:0 18px;display:flex;align-items:center;gap:8px;font:600 15px system-ui,sans-serif;color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .fab .ic{font-size:22px;line-height:1}
@@ -238,7 +239,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
       <div style="margin-top:14px"><button class="btn" id="elecAsk" type="button" style="font-size:16px;padding:12px 20px">📸 Preguntar a la IA por la pantalla de Electude</button></div>
       <p class="meta small" id="elecCaptureHelp" style="margin-top:8px">Abre el enunciado en Electude y pulsa el botón: la IA te dirá la opción correcta y por qué.</p>
       <div class="msg info" id="elecMobileNotice" hidden style="text-align:left;margin-top:12px" role="note"><b>El ayudante integrado de Electude no funciona en móvil.</b> El panel lateral, las marcas sobre el dibujo, el automático y Autocompletar requieren la extensión en un ordenador. En este móvil puedes abrir Electude y consultar una captura con el chat de Mi Estudio.</div>
-      <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.4.0):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Elige la espera <b>rápida, normal, lenta o personalizada</b>. El ajuste normal espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Si el ejercicio es de arrastrar, cada pieza y su destino llevan el mismo número. <b>Pasar solo</b> reconoce el recuadro verde y avanza tras medio segundo. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
+      <div class="msg info" id="elecDesktopHelp" style="text-align:left;margin-top:12px"><b>💡 Ayuda dentro de Electude (extensión v2.4.1):</b> abre el botón 💡 y pulsa <b>🔍 Analizar la pregunta</b> para ver la sugerencia y la explicación. Activa <b>Autocompletar: ON</b> para usar el modo elegido, <b>Preciso o Rápido</b>, y hacer clic en las opciones, verdadero/falso y campos compatibles. Puedes cambiar de modo con Autocompletar activado. El cambio cancela la respuesta pendiente y vuelve a analizar con el modo elegido. Elige la espera <b>rápida, normal, lenta o personalizada</b>. El ajuste normal espera <b>entre 7 y 15 segundos</b> después de recibir la respuesta final de la IA. Puedes apagarlo o cancelar la respuesta durante la cuenta atrás. Después pulsa tú <b>Comprovar</b>; en los dibujos, sigue las marcas y haz clic tú. Si el ejercicio es de arrastrar, cada pieza y su destino llevan el mismo número. <b>Pasar solo</b> reconoce el recuadro verde y avanza tras medio segundo. Puedes usar una clave de Gemini, Groq, OpenRouter Free, Claude u OpenAI en Ajustes → Asistentes IA, o configurar IA local en Rápido desde el panel. Para ver imágenes, pulsa el icono de la extensión estando en Electude o acepta el permiso de captura.</div>
     </div>
   </section>
 
@@ -589,6 +590,7 @@ button,a.btn,summary{touch-action:manipulation}button:focus-visible,a:focus-visi
 </dialog>
 
 <div id="dock">
+  <a class="support-link" href="apoyar/" aria-label="Apoyar a Mi Estudio">♡ Apoyar</a>
   <button class="fab lens" id="lensBtn" title="Seleccionar una zona de la pantalla y preguntar a la IA"><span class="ic">🔍</span><span class="lbl">Lens</span></button>
   <button class="fab claude" id="aiBtn" title="Asistente IA"><span class="ic">✳</span><span class="lbl">Claude</span></button>
 </div>
@@ -2687,8 +2689,8 @@ window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
 const extensionBrowser=()=>MiEstudioBrowser.detect(navigator.userAgent);
 const isGecko=()=>extensionBrowser().temporary===true;
 /* ---------- avisos de versión nueva (lee version.json de GitHub) ---------- */
-const APP_VERSION = '2026.12.11.4';
-let LATEST = {app: APP_VERSION, extension: '2.4.0'};
+const APP_VERSION = '2026.12.11.5';
+let LATEST = {app: APP_VERSION, extension: '2.4.1'};
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
 const extOutdated = () => !!extVersion && vLess(extVersion, LATEST.extension);
 async function checkVersions(){

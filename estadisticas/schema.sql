@@ -5,3 +5,8 @@ CREATE TABLE IF NOT EXISTS traffic (
   visits INTEGER NOT NULL DEFAULT 1,
   PRIMARY KEY (day, visitor)
 );
+
+CREATE TABLE IF NOT EXISTS site_settings (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL
+);

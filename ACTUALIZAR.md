@@ -1,6 +1,6 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.11.4** · Extensión **2.4.0**
+Web **2026.12.11.5** · Extensión **2.4.1**
 
 ## Instalación, IA y avisos de versión
 
@@ -229,3 +229,17 @@ Se ejecutaron 128 pruebas con controles y proveedores simulados. Se comprobó ta
 - El ZIP de GitHub sirve para carga descomprimida o temporal. La guía de la web muestra los pasos mientras se obtiene un canal de distribución firmado.
 
 [Publicar en Chrome](https://developer.chrome.com/docs/extensions/how-to/distribute) · [Actualizar en Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions/update/update-extension) · [Distribuir en Firefox](https://extensionworkshop.com/documentation/publish/self-distribution/)
+
+### Publicar cada versión desde GitHub
+
+El flujo **Publicar extensión** comprueba los paquetes cuando cambia `version.json` en la rama `main`. Cada canal se habilita con su propia variable del repositorio. También puedes iniciar el flujo desde **Actions** una vez que actives un canal.
+
+| Canal | Primera publicación | Variables y secretos de GitHub |
+|---|---|---|
+| Chrome Web Store | Crea la ficha, sube el primer ZIP y completa la revisión en el panel de Chrome. | Variable `PUBLICAR_CHROME=true`. En el entorno `chrome-web-store`, variables `CHROME_PUBLISHER_ID` y `CHROME_EXTENSION_ID`, y secretos `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET` y `CHROME_REFRESH_TOKEN`. |
+| Edge Add-ons | Publica el primer ZIP en Partner Center y habilita **Publish API**. | Variable `PUBLICAR_EDGE=true`. En `edge-add-ons`, variable `EDGE_PRODUCT_ID` y secretos `EDGE_CLIENT_ID` y `EDGE_API_KEY` de la API v1.1. |
+| Firefox y Zen | Consigue las credenciales de firma de Mozilla para una extensión no listada. El flujo firma y publica el XPI con el identificador de Mi Estudio. | Variable `PUBLICAR_FIREFOX=true`. En `firefox-xpi`, secretos `AMO_API_KEY`, `AMO_API_SECRET` y `FIREFOX_FEED_TOKEN`. Este último debe pertenecer a un usuario con permisos sobre el repositorio y permitir escribir en **Contents** para actualizar el manifiesto público de GitHub Pages. |
+
+Chrome y Edge envían la revisión a sus tiendas. Firefox y Zen conservan un canal HTTPS con el enlace y la huella del XPI firmado. Para la primera instalación, comparte el enlace de la tienda aprobada o el XPI de **Releases**. La carga temporal y la carpeta de desarrollador sirven para pruebas.
+
+[API de Chrome Web Store](https://developer.chrome.com/docs/webstore/using-api/) · [API de Edge Add-ons](https://learn.microsoft.com/en-us/microsoft-edge/extensions/update/api/using-addons-api) · [Firma y distribución de Firefox](https://extensionworkshop.com/documentation/publish/self-distribution/)

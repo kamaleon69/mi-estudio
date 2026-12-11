@@ -9,3 +9,11 @@ El panel muestra las visitas aceptadas, las conexiones distintas por día y las 
 5. Abre `https://<worker>/admin` e inicia sesión como `admin`. El panel solo existe en el Worker. No hay un enlace desde el menú público.
 
 [Configurar D1](https://developers.cloudflare.com/d1/worker-api/d1-database/) · [Secretos de Workers](https://developers.cloudflare.com/workers/configuration/secrets/)
+
+## Configurar donaciones
+
+Abre `https://<worker>/admin/donaciones` con las mismas credenciales del panel. Pega los enlaces públicos de Buy Me a Coffee, PayPal, Patreon o Ko-fi que quieras ofrecer. Si una entidad social te ha facilitado un código de donaciones de Bizum, puedes añadirlo. Guarda los enlaces. Los campos vacíos desaparecen de la página **Apoyar**.
+
+Si ya habías desplegado el panel, vuelve a aplicar el esquema antes de actualizar el Worker. El esquema conserva las estadísticas y añade la tabla de configuración. La página Apoyar usa solo los datos públicos que hayas guardado. Las claves del panel y las credenciales de las plataformas de pago se mantienen fuera del formulario.
+
+Puedes consultar una [vista de ejemplo del panel](../ayuda/administracion/) con datos ficticios. El panel real se abre en el Worker y pide la contraseña de administrador.

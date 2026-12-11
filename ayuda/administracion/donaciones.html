@@ -1,0 +1,23 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Donaciones · Mi Estudio</title>
+    <style>
+      :root{color-scheme:light;--surface:#fff;--line:#dbe4ed;--ink:#17243a;--muted:#536379;--accent:#15554a}
+      *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+      header{background:#17334b;color:white;padding:22px max(calc((100vw - 1060px) / 2),24px);display:flex;justify-content:space-between;align-items:center;gap:14px}
+      header strong{font-size:21px}header span{font-size:14px;color:#dbe6ef}main{max-width:1090px;margin:auto;padding:28px 24px 48px}
+      nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}nav a{border:1px solid var(--line);border-radius:8px;padding:8px 14px;text-decoration:none;color:var(--ink);background:white}
+      nav a[aria-current]{background:#e2f1e9;color:#134e43;border-color:#94baab;font-weight:650}h1{font-size:32px;line-height:1.13;margin:0 0 8px;letter-spacing:-.03em}
+      .muted{color:var(--muted)}.card,.donation-form{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:18px}
+      .summary{font-size:27px;font-weight:700;margin:0}.field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:15px 20px}
+      label{display:block;font-weight:650;margin-bottom:5px}input{width:100%;height:43px;border:1px solid #aebccd;border-radius:7px;padding:8px 10px;font:inherit;color:var(--ink);background:white}
+      input[aria-invalid]{border-color:#b42318}.hint{margin:14px 0}.notice{background:#e1f3ea;color:#154f41;padding:10px 12px;border-radius:8px;margin:16px 0}
+      button{border:0;border-radius:8px;background:var(--accent);color:white;font:inherit;font-weight:650;padding:10px 16px;cursor:pointer}.error{color:#a62319}
+      table{width:100%;border-collapse:collapse;text-align:left}caption{font-weight:700;text-align:left;margin-bottom:8px}td,th{border-bottom:1px solid var(--line);padding:8px;overflow-wrap:anywhere}
+      th{font-size:14px;color:var(--muted)}p{margin:8px 0}.sample{font-size:14px;background:#fff2cd;padding:8px 12px;border-radius:8px;margin-bottom:16px}
+    </style>
+    <header><strong>Mi Estudio</strong><span>Centro de administración</span></header>
+    <main>
+     <p class="sample">Vista de ejemplo · datos ficticios</p>
+     <nav aria-label="Administración"><a href="index.html">Estadísticas</a><a href="donaciones.html" aria-current="page">Donaciones</a></nav>
+     <h1>Donaciones</h1><p class="muted">Añade los enlaces de las plataformas en las que recibes apoyo.</p><form method="get" action="guardado.html" class="donation-form"><div class="field-grid"><div class="field"><label for="coffee">Buy Me a Coffee</label><input id="coffee" type="url" inputmode="url" maxlength="280" placeholder="https://buymeacoffee.com/tuusuario" value="" autocomplete="off"></div><div class="field"><label for="paypal">PayPal</label><input id="paypal" type="url" inputmode="url" maxlength="280" placeholder="https://paypal.me/tuusuario" value="" autocomplete="off"></div><div class="field"><label for="patreon">Patreon</label><input id="patreon" type="url" inputmode="url" maxlength="280" placeholder="https://www.patreon.com/tuusuario" value="" autocomplete="off"></div><div class="field"><label for="kofi">Ko-fi</label><input id="kofi" type="url" inputmode="url" maxlength="280" placeholder="https://ko-fi.com/tuusuario" value="" autocomplete="off"></div><div class="field"><label for="bizum">Bizum</label><input id="bizum" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Código de 5 cifras para entidades sociales" value="" autocomplete="off"></div></div><p class="muted hint">Los datos se muestran en la página Apoyar. Puedes dejar vacío cualquier campo. Para Bizum, usa el código de una entidad social.</p><button type="submit">Guardar enlaces</button></form>
+    </main></html>

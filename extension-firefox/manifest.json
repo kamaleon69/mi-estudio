@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mi Estudio · Sincronizar",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "Ayuda en Electude con APIs de Gemini, Groq, OpenRouter Free, Claude y OpenAI. Autocompletar en Preciso o Rápido y tiempos configurables.",
   "permissions": [
     "scripting",
