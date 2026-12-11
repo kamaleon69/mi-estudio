@@ -1,6 +1,12 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.09.4** · Extensión **2.3.6**
+Web **2026.12.11.1** · Extensión **2.3.7**
+
+## Cambios en Electude
+
+- En las actividades de arrastrar, cada pieza y su destino tienen el mismo número en la página.
+- La lectura de cierto o falso reconoce botones etiquetados y conserva las afirmaciones en el orden de Electude.
+- **Pasar solo** detecta el recuadro verde de corrección y avanza tras 0,50 s si el botón siguiente está disponible.
 
 ## Conectar OneDrive y Outlook
 

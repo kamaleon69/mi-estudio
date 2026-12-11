@@ -69,6 +69,9 @@
       || new RegExp('\\b(?:fes clic|haz clic|clica|click|assenyala|senala|localitza|localiza|locate)\\b.{0,80}\\b(?:en|sobre|al|a la|del|in|on)\\s+(?:el |la |l[’\']|the )?'+surface+'\\b').test(text)
       || new RegExp('\\bmarca\\s+(?:els? |los? |las? )?(?:punts?|puntos?|components?|componentes?|peces|piezas)\\b.{0,65}\\b'+surface+'\\b').test(text);
   }
+  function dragQuestion(question){
+    return /\b(?:arrossega|arrosegueu|arrossegar|arrastra|arrastre|arrastrad|arrastrar|drag|dragging)\b.{0,220}\b(?:deixa|deixar|deixeu|suelta|soltar|deposita|drop|sequencia|secuencia|sequence|ordre|orden|order|posicio|posicion|position|lloc|lugar|destinos?|caselles?|casillas?|slots?|boxes|places?|zonas?|targets?|corresponent|correspondiente|corresponding)\b/.test(normalize(question));
+  }
   function visibleQuiz(text) {
     const lines = String(text || '').split(/\n+/).map(line => line.trim()).filter(Boolean);
     const question = lines.findIndex(line => line.includes('?'));
@@ -82,7 +85,15 @@
     const summary = text.match(/(?:has? (?:avaluat|evaluado) correct(?:ament|amente)|you (?:have )?correctly (?:evaluated|answered))\s+(\d+)\s+(?:de(?: les| las| los| els)?|of(?: the)?)\s+(\d+)\b/);
     if(summary && +summary[2] > 0 && +summary[1] <= +summary[2]) return +summary[1] === +summary[2] ? 'correct' : 'incorrect';
     if(/^\s*(incorrecte|incorrecto|incorrect|wrong)\b/im.test(String(value || ''))) return 'incorrect';
-    if(/^\s*(correcte|correcto|correct|ben fet|muy bien)\b/im.test(String(value || ''))) return 'correct';
+    if(String(value || '').split('\n').some(line => /^(?:correcte|correcto|correct|ben fet|molt be|muy bien|well done)\b/.test(normalize(line)))) return 'correct';
+    return '';
+  }
+  function feedbackColor(value){
+    const color = String(value || '').match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*[, ]\s*(\d+(?:\.\d+)?)\s*[, ]\s*(\d+(?:\.\d+)?)(?:\s*[,/]\s*([\d.]+))?\s*\)$/i);
+    if(!color || (color[4] !== undefined && Number(color[4]) < .2)) return '';
+    const [,r,g,b] = color.map(Number);
+    if(g - r >= 12 && g - b >= 8) return 'correct';
+    if(r - b >= 20 && r - g >= 12) return 'incorrect';
     return '';
   }
   function adaptFields(value, registry){
@@ -161,9 +172,9 @@
     });
   }
   const truthLabel = value => {
-    const text = normalize(value).replace(/[✗✕✖×]/g, 'x').replace(/[✓✔]/g, 'v').trim();
-    if(/^(false|falso|fals|incorrect|incorrecte|incorrecto|no|x|f)$/.test(text)) return false;
-    if(/^(true|verdadero|vertader|verdader|cert|correct|correcte|correcto|yes|si|v)$/.test(text)) return true;
+    const text = normalize(value).replace(/^es\s+/, '');
+    if(/^(false|falso|fals|incorrect|incorrecte|incorrecto|no|[x✗✕✖×❌]|f)$/.test(text)) return false;
+    if(/^(true|cierto|verdadero|vertader|verdader|cert|correct|correcte|correcto|yes|si|[v✓✔✅]|c)$/.test(text)) return true;
     return null;
   };
   function truthPair(items){
@@ -333,15 +344,15 @@
     }
     cancel(){ if(this.timer !== null) this.clear(this.timer); this.timer = null; this.due = Infinity; }
   }
-  const questionText = value => String(value || '').replace(/^\s*(?:comprovar|comprobar|check|corregir|validar|submit)\s*$/gim,'').replace(/^\s*(?:has? (?:avaluat|evaluado) correct(?:ament|amente)|you (?:have )?correctly (?:evaluated|answered)).*$/gim, '').replace(/^\s*(?:correcte|incorrecte|correcto|incorrecto|correct|incorrect|torna-ho a provar|vuelve a intentarlo|ben fet|molt bé|muy bien|resposta correcta|respuesta correcta|has marcat aquesta part|abans marca aquesta|has marcado esta parte)\b.*$/gim, '').replace(/✓ Respuesta IA|✓ Verdadero|✗ Falso/g, '').replace(/\s+/g, ' ').trim();
+  const questionText = value => String(value || '').replace(/^\s*(?:comprovar|comprobar|check|corregir|validar|submit|ok|d['’]acord)\s*$/gim,'').replace(/^\s*(?:has? (?:avaluat|evaluado) correct(?:ament|amente)|you (?:have )?correctly (?:evaluated|answered)).*$/gim, '').replace(/^\s*(?:correcte|incorrecte|correcto|incorrecto|correct|incorrect|torna-ho a provar|vuelve a intentarlo|ben fet|molt bé|muy bien|resposta correcta|respuesta correcta|has marcat aquesta part|abans marca aquesta|has marcado esta parte)\b.*$/gim, '').replace(/✓ Respuesta IA|✓ Verdadero|✗ Falso/g, '').replace(/\s+/g, ' ').trim();
   const matchesMode = (result, mode) => mode === 'precise' ? isPrecise(result) : !!(mode === 'fast' && result && result.model && result.precise === false);
   // La identidad describe la pregunta, sin valores seleccionados, bloqueo ni nodos del DOM.
-  const structureKey = registry => JSON.stringify({choices:(registry.choices||[]).map(({id,text,kind,group})=>({id,text:normalize(text),kind,group})),vfs:(registry.vfs||[]).map(({id,text})=>({id,text:normalize(text)})),fields:(registry.fields||[]).map(({id,text,type,options})=>({id,text:normalize(text),type,options})),drawing:!!registry.drawing});
+  const structureKey = registry => JSON.stringify({choices:(registry.choices||[]).map(({id,text,kind,group})=>({id,text:normalize(text),kind,group})),vfs:(registry.vfs||[]).map(({id,text})=>({id,text:normalize(text)})),fields:(registry.fields||[]).map(({id,text,type,options})=>({id,text:normalize(text),type,options})),drawing:!!registry.drawing,...(registry.drag?{drag:true}:{})});
   function editsAnswer(event){
     if(['input','change','pointerdown'].includes(event.type))return event.type!=='pointerdown'||event.button===undefined||event.button===0;
     return event.type==='keydown'&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!['Tab','Escape','Shift','Control','Alt','Meta','CapsLock','PageUp','PageDown','Home','End'].includes(event.key);
   }
-  const exported = {DEFAULTS, normalize, range, settings, delay, reference, parse, resolve, plan, display, needsVision, observationInstruction, observationQuestion, pointQuestion, visibleQuiz, feedback, adaptFields, repeatsRejected, completed, truthLabel, truthPair, assessVF, vfReviewRows, reconcileVF, lessonContext, vfPacket, isPrecise, matchesMode, Countdown, Scheduler, questionText,structureKey,editsAnswer};
+  const exported = {DEFAULTS, normalize, range, settings, delay, reference, parse, resolve, plan, display, needsVision, observationInstruction, observationQuestion, pointQuestion, dragQuestion, visibleQuiz, feedback, feedbackColor, adaptFields, repeatsRejected, completed, truthLabel, truthPair, assessVF, vfReviewRows, reconcileVF, lessonContext, vfPacket, isPrecise, matchesMode, Countdown, Scheduler, questionText,structureKey,editsAnswer};
   scope.MiEstudioElectude = exported;
   if(typeof module !== 'undefined' && module.exports) module.exports = exported;
 })(globalThis);

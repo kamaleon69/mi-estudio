@@ -137,7 +137,7 @@ function autoClick(){
   });
   Object.assign(b, {
     registry: {choices: radio.choices.map((target, i) => ({...target, el: inputs[i], click: inputs[i], row: inputs[i]})), vfs: [], fields: []},
-    document: {hidden: false}, own: () => false, shown: () => true, readable:()=>true, recordError(){},visibleText: () => '',
+    document: {hidden: false}, own: () => false, shown: () => true, readable:()=>true, recordError(){},feedbackRegion:()=>null,visibleText: () => '',
     vfRowEls:()=>[], activityBox: () => ({}), statusText: '', cancelButton: {hidden: true}, scheduled: 0,requirePermissions:async()=>true
   });
   vm.runInContext([
@@ -372,7 +372,7 @@ test('los dos paquetes cargan el núcleo antes del panel y conservan el mismo c�
   for(const browser of ['chrome', 'firefox']){
     const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../extension-' + browser + '/manifest.json')));
     assert.deepEqual(manifest.content_scripts[1].js, ['ai-providers.js', 'electude-core.js', 'electude-visual.js', 'diagnostics.js', 'electude.js']);
-    assert.equal(manifest.version, '2.3.6');
+    assert.equal(manifest.version, '2.3.7');
   }
   for(const filename of ['electude.js', 'electude-core.js', 'electude-visual.js', 'local-ai-core.js', 'local-ai.js', 'local-ai.html', 'local-ai.css', 'ollama.js', 'ai-providers.js', 'bridge.js', 'background.js']) assert.equal(fs.readFileSync(path.join(__dirname, '../extension-chrome', filename), 'utf8'), fs.readFileSync(path.join(__dirname, '../extension-firefox', filename), 'utf8'));
 });
@@ -424,7 +424,7 @@ test('el recuadro de cierto/falso incluye la pregunta común, no solo las filas'
  const rows=[{},{},{}];const list={tagName:'DIV',innerText:'Una frase larga con las afirmaciones de la lista.',header:'',querySelector:()=>null,querySelectorAll:()=>[],getBoundingClientRect:()=>({height:140}),contains:r=>rows.includes(r)};
  const box={...list,header:'Quins són els avantatges del sistema?',parentElement:null};list.parentElement=box;rows.forEach(r=>r.parentElement=list);
  const context=vm.createContext({vfRowEls:()=>rows,docs:()=>[{querySelectorAll:()=>[]}],rootOf:x=>x,fieldActivityBox:()=>null,vfQuestion:n=>n.header,isIconish:()=>false,shown:()=>true});
- vm.runInContext(contentFunction('  function activityBox(){','  // Referencias a controles reales'),context);assert.equal(vm.runInContext('activityBox()',context),box);
+ vm.runInContext(contentFunction('  let lastCheckBox=null;','  // Referencias a controles reales'),context);assert.equal(vm.runInContext('activityBox()',context),box);
 });
 
 test('la consulta a Ollama usa el motor local y no consume la API configurada',async()=>{
@@ -480,7 +480,7 @@ test('un recuadro catalán con Ok desactivado conserva la pregunta y las opcione
  const button={innerText:'Ok',children:[],disabled:true,parentElement:box};
  const root={querySelectorAll:selector=>selector.startsWith('button,')?[button]:[]};
  const context=vm.createContext({Core:C,vfRowEls:()=>[],docs:()=>[root],rootOf:x=>x,shown:()=>true,visibleText:n=>n.innerText,fieldActivityBox:()=>null});
- vm.runInContext(contentFunction('  function activityBox(){','  // Referencias a controles reales'),context);
+ vm.runInContext(contentFunction('  let lastCheckBox=null;','  // Referencias a controles reales'),context);
  assert.equal(context.activityBox(),box);
  assert.equal(C.visibleQuiz('Respon a totes les preguntes.\nMolte sort!\n'+content),content.replace(/\nOk$/,''));
  button.innerText='Comprovar';
@@ -583,7 +583,7 @@ test('cierto y falso colorean la afirmación completa aunque sus controles esté
 });
 
 test('la marca visual de cierto o falso usa la fila completa de la captura',()=>{
- const context=vm.createContext({window:{addEventListener(){}},document:{},answerOverlays:[],overlayAnswer:(el,truth)=>{context.marked={rect:el.getBoundingClientRect(),truth};return true;}});
+ const context=vm.createContext({window:{addEventListener(){}},document:{},pinRefresh:null,answerOverlays:[],overlayAnswer:(el,truth)=>{context.marked={rect:el.getBoundingClientRect(),truth};return true;}});
  vm.runInContext(contentFunction('  let capturedViewVersion=','  // Puntos detectados'),context);
  const row={control:{x:52,y:230,width:20,height:20},yes:{x:79,y:230,width:20,height:20},row:{x:47,y:220,width:550,height:48}};
  assert.equal(context.paintScreenshotSelections([{row,truth:false}],{choiceView:{version:0},viewport:{width:1000,height:1000}}),1);
@@ -597,7 +597,7 @@ test('el resaltado de captura se limita al área de la pregunta y se oculta cuan
  const surface={isConnected:true,rect:{left:450,top:300,width:500,height:300}};
  const ctx={shot:{dataUrl:'capture'},viewport:{width:1000,height:800},choiceView:{version:0,surfaces:[{el:surface,rect:surface.rect}]}};
  let marked;
- const context=vm.createContext({Visual,window:{addEventListener(){}},document:{},answerOverlays:[],topRect:el=>el.rect,overlayAnswer:el=>{marked=el;return true;}});
+ const context=vm.createContext({Visual,window:{addEventListener(){}},document:{},pinRefresh:null,answerOverlays:[],topRect:el=>el.rect,overlayAnswer:el=>{marked=el;return true;}});
  vm.runInContext(contentFunction('  let capturedViewVersion=','  // Puntos detectados'),context);
  assert.equal(context.screenshotChoice('CAJA: 100,500,900,530',ctx),false);
  assert.equal(context.screenshotChoice('CAJA: 460,500,900,530',ctx),true);

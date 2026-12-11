@@ -97,7 +97,7 @@
   <div class="panel"><div class="h"><span>💡 Ayuda IA · Mi Estudio · v${extensionVersion}</span><button class="x" title="Cerrar">✕</button></div>
   <div class="b"><div class="upd"></div><div class="setupNotice" hidden><div class="warn"><span>Completa los permisos iniciales antes de comenzar.</span><button class="sm" data-setup>Preparar permisos</button></div></div><div class="providerRow"><label>API seleccionada<select class="providerSelect" aria-label="Proveedor de IA"></select></label><label class="geminiSlotRow" hidden>Clave de Gemini<select class="geminiSlot"><option value="primary">Principal</option><option value="secondary">Alternativa</option></select></label><a href="#" class="apiConfig">Configurar tokens y modelos</a><div class="providerStatus" role="status"></div></div><button class="go">🔍 Analizar la pregunta</button><div class="out"></div><details class="reading"><summary>Lectura del ejercicio</summary><div class="readingStatus" role="status">Pulsa Leer para comprobar el enunciado antes de consultar.</div><div class="readingText"></div><button type="button" class="sm" data-read>↻ Leer de nuevo · sin gastar API</button></details><div class="mode"><button data-m="precise" title="Usa un modelo más potente: tarda unos segundos más">🎯 Preciso</button><button data-m="fast" title="Modelo ligero: más rápido, se equivoca más">⚡ Rápido</button></div><label class="auto"><input type="checkbox" class="autoChk"><span class="sw"></span><span><b>Automático:</b> analizar cada vez que cambie el ejercicio</span></label>
   <div class="fill"><button type="button" class="fillToggle" aria-pressed="false">Autocompletar: OFF</button><div class="times"><label>Mínimo (segundos)<input class="fillMin" type="number" min="0" max="3600" step="0.1" value="7"></label><label>Máximo (segundos)<input class="fillMax" type="number" min="0" max="3600" step="0.1" value="15"></label></div><div class="fillStatus" role="status" aria-live="polite">Desactivado. Por defecto: entre 7 y 15 segundos.</div><button class="fillCancel" type="button" hidden>Cancelar esta respuesta</button></div>
-  <label class="auto"><input type="checkbox" class="nextChk"><span class="sw"></span><span><b>Pasar solo:</b> cuando compruebes tu respuesta y salga «Correcte», ir a la siguiente</span></label><div class="loc"></div>
+  <label class="auto"><input type="checkbox" class="nextChk"><span class="sw"></span><span><b>Pasar solo:</b> avanza cuando Electude muestra la corrección en verde</span></label><div class="loc"></div>
   <div class="note">Autocompletar usa el modo elegido, Preciso o Rápido, y hace clic en la opción de Electude; también rellena campos compatibles. El intervalo empieza al recibir esa respuesta; después pulsa tú «Comprovar». Los dibujos se señalan para que hagas clic tú. La IA puede equivocarse.</div><div class="fill"><button class="sm reportError" type="button" style="width:100%">🐞 La respuesta es errónea / Informar de un fallo</button><div class="reportStatus" role="status"></div></div><div class="note"><a href="#" class="diag">🛠 Copiar diagnóstico</a> (si algo no se marca bien, pégamelo)</div></div></div>`;
   const $ = s => root.querySelector(s);
   const panel = $('.panel'), fab = $('.fab'), go = $('.go'), out = $('.out');
@@ -380,6 +380,7 @@
   function invalidateCapturedView(){
     capturedViewVersion++;
     for(const {refresh} of answerOverlays)refresh();
+    if(pinRefresh&&pinRefresh===clearPins) clearPins();
   }
   window.addEventListener('resize',invalidateCapturedView);
   window.addEventListener('scroll',invalidateCapturedView,true);
@@ -574,6 +575,29 @@
     window.addEventListener('resize', pinRefresh); window.addEventListener('scroll', pinRefresh, true);
     return result;
   }
+  function showDragPairs(pairs, view){
+    if(!view || view.version!==capturedViewVersion || !pairs.length) return 0;
+    clearPins();
+    pinHost=document.createElement('div');
+    pinHost.id='__msElecPins';
+    pinHost.setAttribute('aria-hidden','true');
+    pinHost.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483646;pointer-events:none';
+    const root=pinHost.attachShadow({mode:'open'});
+    root.innerHTML='<style>.box{position:absolute;box-sizing:border-box;border:3px solid var(--ink);border-radius:5px;box-shadow:0 0 0 1px white}.target{border-style:dashed;background:var(--tint)}.number{position:absolute;right:2px;top:2px;display:grid;place-items:center;min-width:24px;padding:0 3px;height:24px;box-sizing:border-box;border:2px solid white;border-radius:20px;background:var(--ink);color:white;font:800 13px system-ui}</style>';
+    const colors=[[214,80,40],[275,58,43],[158,79,27],[24,88,37],[336,65,41]];
+    for(const [index,pair] of pairs.entries()){
+      const [h,s,l]=colors[index%colors.length];
+      for(const [side,rect] of Object.entries({source:pair.source,target:pair.target})){
+        const node=document.createElement('div'), label=document.createElement('span');
+        node.className='box '+side; label.className='number'; label.textContent=String(index+1);
+        node.style.cssText=`left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px;--ink:hsl(${h} ${s}% ${l}%);--tint:hsl(${h} ${s}% ${l}% / .09)`;
+        node.appendChild(label); root.appendChild(node);
+      }
+    }
+    document.documentElement.appendChild(pinHost);
+    pinRefresh=clearPins;
+    return pairs.length;
+  }
   const send = m => new Promise(res => {
     let settled = false;
     const done = result => { if(settled) return; settled = true; clearTimeout(timeout); res(result); };
@@ -649,27 +673,37 @@
       if(icons.length!==2)continue;
       const [left,right]=icons.map(el=>el.getBoundingClientRect());
       const centerY=rect=>rect.top+rect.height/2;
-      if(Math.abs(centerY(left)-centerY(right))<=4&&right.left-left.right>=-2&&right.left-left.right<=Math.max(left.width,right.width)*.65){
+      if(Math.abs(centerY(left)-centerY(right))<=Math.max(4,Math.min(left.height,right.height)*.3)&&right.left-left.right>=-2&&right.left-left.right<=Math.max(left.width,right.width)*.9){
         checked.set(row,true);return row;
       }
     }
     return null;
   }
+  const vfControlSelector='input[type=radio],button,[role=radio],[role=checkbox],[role=button],[data-value]';
+  function namedVFControls(row){
+    const named=[...row.querySelectorAll(vfControlSelector)].filter(el=>
+      !own(el) && (readable(el)||[...(el.labels||[])].some(readable)) &&
+      (truthValue(el)!==null || Core.truthLabel(el.innerText||el.textContent)!==null));
+    const controls=named.filter(el=>!named.some(other=>other!==el&&other.contains(el)));
+    if(controls.length!==2) return null;
+    const pair=Core.truthPair(controls.map(el=>({el,value:truthValue(el)??Core.truthLabel(el.innerText||el.textContent)})));
+    return pair.binding==='labels'?pair:null;
+  }
   function vfRows(){ return vfRowEls().map(cleanT); }
   function vfRowEls(){
     const rows = new Set(), checked=new Map();
-    // Parejas de radios etiquetados: sus etiquetas pueden ser más anchas que un icono.
+    // Los controles etiquetados pueden estar separados o dentro de varios contenedores.
     for(const d of docs()){
-      const groups = new Map();
-      for(const el of rootOf(d).querySelectorAll('input[type=radio]')){
-        if(!el.name || own(el) || (!readable(el) && ![...(el.labels || [])].some(readable))) continue;
-        if(!groups.has(el.name)) groups.set(el.name, []); groups.get(el.name).push(el);
-      }
-      for(const controls of groups.values()){
-        if(controls.length !== 2 || !controls.some(el => truthValue(el) === true) || !controls.some(el => truthValue(el) === false)) continue;
-        let row = controls[0].parentElement;
-        while(row && !row.contains(controls[1])) row = row.parentElement;
-        if(row && !/^(BODY|HTML)$/.test(row.tagName) && (row.innerText || '').length < 350) rows.add(row);
+      const examined = new Map();
+      for(const el of rootOf(d).querySelectorAll(vfControlSelector)){
+        if(own(el)||truthValue(el)===null&&Core.truthLabel(el.innerText||el.textContent)===null) continue;
+        for(let row=el.parentElement,depth=0;row&&depth<6&&!/^(BODY|HTML)$/.test(row.tagName);row=row.parentElement,depth++){
+          if(!examined.has(row)){
+            const pair=namedVFControls(row), text=pair&&statementText(row,pair);
+            examined.set(row,Boolean(text&&text.length<=600&&!text.includes('?')));
+          }
+          if(examined.get(row)){rows.add(row);break;}
+        }
       }
     }
     for(const d of docs()) for(const ic of rootOf(d).querySelectorAll('*')){
@@ -700,6 +734,8 @@
     candidates.sort((a, b) => a.area - b.area);
     return candidates.length ? candidates[0].el : null;
   }
+  let lastCheckBox=null;
+  const checkButtonText=/^(?:comprovar|comprobar|check|corregir|enviar|validar|submit|ok|d['’]acord)$/i;
   // El recuadro activo; la figura y sus números quedan fuera de este ámbito.
   function activityBox(){
     const rows = vfRowEls();
@@ -715,6 +751,7 @@
     for(const {button:s,confirm,normal} of seeds){
       for(let n = s.parentElement, k = 0; n && k < 8; n = n.parentElement || (n.getRootNode && n.getRootNode().host), k++){
         const t = (n.innerText || '').trim();
+        if((normal||confirm)&&Core.dragQuestion(t)&&shown(n)&&n.getBoundingClientRect().height>60) return n;
         const hasAnswers = n.querySelector('input:not([type=button]):not([type=submit]):not([type=hidden]),select,textarea,[role=radio],[role=checkbox]') || rows.some(r => n.contains(r)) || [...n.querySelectorAll('*')].some(el => isIconish(el) && shown(el));
         const grouped = !rows.length || rows.filter(r => r.ownerDocument === s.ownerDocument && shown(r)).every(r => n.contains(r));
         const hasQuestion = !rows.length || vfQuestion(n, rows.filter(r=>n.contains(r)).map(row=>({row}))).length >= 12;
@@ -729,6 +766,7 @@
         if(grouped && hasQuestion && t.length > 20 && hasAnswers && n.getBoundingClientRect().height > 60 && !/^(BODY|HTML)$/.test(n.tagName)) return n;
       }
     }
+    if(lastCheckBox&&lastCheckBox.url===location.href&&lastCheckBox.box.isConnected&&shown(lastCheckBox.box)&&feedbackRegion(lastCheckBox.box)) return lastCheckBox.box;
     const fieldBox = fieldActivityBox(); if(fieldBox) return fieldBox;
     if(rows.length >= 2){ let n = rows[0].parentElement; while(n && !rows.every(r => n.contains(r))) n = n.parentElement; if(n && !/^(BODY|HTML)$/.test(n.tagName)) return n; }
     for(const d of docs()) for(const list of rootOf(d).querySelectorAll('ul,ol')){
@@ -761,6 +799,7 @@
     return result;
   }
   function vfControls(row){
+    const named=namedVFControls(row); if(named) return named;
     const native = [...row.querySelectorAll('input[type=radio]')];
     const icons = native.length === 2 ? native : [...new Set(rowIcons(row).map(el => vfControlRoot(el, row)))];
     if(icons.length !== 2) return null;
@@ -778,15 +817,13 @@
     return Core.truthPair(items);
   }
   function statementText(row, controls){
-    const originals = [row, ...row.querySelectorAll('*')], copy = row.cloneNode(true), clones = [copy, ...copy.querySelectorAll('*')];
     const remove = new Set();
     for(const control of [controls.no,controls.yes].filter(Boolean)){
       remove.add(control);
       for(const label of control.labels || []) if(row.contains(label) && Core.truthLabel(label.textContent) !== null) remove.add(label);
     }
-    for(const node of remove){ const i = originals.indexOf(node); if(i > 0) clones[i]?.remove(); }
-    copy.querySelectorAll('input,button,svg,img,[role=radio],[role=checkbox],[data-ms-elec-mark]').forEach(el => el.remove());
-    return (copy.textContent || '').replace(/^[\s✗✕✖×✓✔]+/, '').replace(/\s+/g, ' ').trim();
+    const read=el=>readable(el)&&!el.closest('input,svg,img')&&![...remove].some(control=>control.contains(el));
+    return visibleText(row,null,read).replace(/^[\s✗✕✖×✓✔]+/, '').replace(/\s+/g, ' ').trim();
   }
   // También conserva las afirmaciones cuya fila existe aunque sus botones no se puedan leer.
   function visibleVFStatements(box, targets){
@@ -845,6 +882,7 @@
   function registryFor(box){
     const registry = {choices: [], vfs: [], fields: []}; if(!box) return registry;
     const activityText=visibleText(box);
+    if(Core.dragQuestion(activityText)){ registry.drag = true; return registry; }
     if(Core.pointQuestion(activityText)&&!Core.observationQuestion(activityText)){ registry.drawing = true; return registry; }
     const vfEls = vfRowEls().filter(r => box.contains(r));
     for(const row of vfEls){
@@ -893,6 +931,8 @@
   }
   function activityFeedback(box){
     if(!box) return '';
+    const status=feedbackRegion(box);
+    if(status)return status.value;
     const rows = vfRowEls().filter(row => box.contains(row));
     if(!rows.length) return Core.feedback(visibleText(box));
     return Core.feedback(visibleText(box,null,el=>readable(el)&&!rows.some(row=>row===el||row.contains(el))));
@@ -1213,6 +1253,17 @@
         }
         return;
       }
+      if(ctx.registry.drag){
+        const parsed=Core.parse(r.text), pairs=parsed.lowConfidence?[]:Visual.dragPairs(r.text,ctx.viewport);
+        const marked=showDragPairs(pairs,ctx.dragView);
+        const sequence=parsed.lowConfidence?'':(String(r.text||'').match(/^\s*SECUENCIA\s*:\s*(.+)$/im)||[])[1];
+        const labels=pairs.map(pair=>pair.label);
+        const content=labels.length?'<ol>'+labels.map(label=>`<li>${esc(label)}</li>`).join('')+'</ol>':sequence?`<p>${esc(sequence)}</p>`:'';
+        const note=marked?`Mismo número en cada pieza y su destino. Parejas marcadas: ${marked}.`:pairs.length?'La vista cambió durante el análisis. Vuelve a analizar para colocar las marcas.':'No se han podido localizar parejas completas en la captura.';
+        out.innerHTML=`<details class="reason" open><summary>Resultado</summary>${content}<div class="note">${esc(note)}</div></details>`;
+        if(fillSettings.enabled)fillStatus(marked?'Arrastra las piezas siguiendo los números de la superposición.':'Arrastra las piezas manualmente.');
+        return;
+      }
       const txt = Core.display(r.text, ctx.registry).replace(/^[ \t]*(?:CAJA|MARCA)\s*:.*$/gim,'').replace(/\*\*/g, '').trim();
       const analysis = (txt.match(/AN[AÁ]LISIS\s*:\s*([\s\S]*?)(?=^\s*(RESPUESTA|VF|CAMPO|PUNTO|ACCI[OÓ]N|FIABILIDAD|POR QU[EÉ])\s*:)/im) || [])[1];
       const body = analysis ? txt.slice(txt.indexOf(analysis) + analysis.length) : txt;
@@ -1379,11 +1430,13 @@
       const registry = registryFor(curBox);
       const question = curBox ? visibleText(curBox) : pageText();
       const hasControls=Boolean(registry.choices.length||registry.vfs.length||registry.fields.length);
-      const observation=!registry.fields.length&&Core.observationQuestion(question);
-      const pointMode=!observation&&(registry.drawing||!hasControls&&Core.pointQuestion(question));
+      const dragMode=registry.drag||!curBox&&Core.dragQuestion(question);
+      if(dragMode)registry.drag=true;
+      const observation=!dragMode&&!registry.fields.length&&Core.observationQuestion(question);
+      const pointMode=!dragMode&&!observation&&(registry.drawing||!hasControls&&Core.pointQuestion(question));
       if(pointMode)registry.drawing=true;
-      let manualQuiz=!hasControls&&!pointMode ? Core.visibleQuiz(question)||Core.visibleQuiz(pageText()) : '';
-      const findScreenRows=!pointMode&&!registry.fields.length&&Boolean(manualQuiz||force===true||registry.choices.length||registry.vfs.length);
+      let manualQuiz=!hasControls&&!pointMode&&!dragMode ? Core.visibleQuiz(question)||Core.visibleQuiz(pageText()) : '';
+      const findScreenRows=!dragMode&&!pointMode&&!registry.fields.length&&Boolean(manualQuiz||force===true||registry.choices.length||registry.vfs.length);
       renderReading(curBox,registry,question);
       lastAttempt={at:new Date().toISOString(),question,controls:reportRegistry(registry),ctx:null,result:null,rawResult:null,prompt:''};reportTrace.add('analizar',{modo:mode,controles:JSON.parse(Core.structureKey(registry))});
       const imageOption = curBox && [...curBox.querySelectorAll('img,canvas,svg')].some(el=>{
@@ -1391,7 +1444,7 @@
         const rect=el.getBoundingClientRect();
         return rect.width>=90&&rect.height>=65;
       });
-      const requiresVision = observation||Core.needsVision(question)||!!registry.drawing||!!imageOption, feedback = activityFeedback(curBox);
+      const requiresVision = dragMode||observation||Core.needsVision(question)||!!registry.drawing||!!imageOption, feedback = activityFeedback(curBox);
       const rejected = feedback === 'incorrect' ? registry.fields.filter(field => String(field.el.value || '').trim()).map(field => ({id: field.id, value: String(field.el.value).slice(0, 100)})) : [];
       const settings = await api.storage.local.get('ai');
       const localConfig = await api.storage.local.get(['localEngine','ollamaModel']);
@@ -1427,7 +1480,7 @@
           const rect=topRect(row.no);
           return rect?[{x:(rect.left+rect.width/2)*1000/innerWidth,y:(rect.top+rect.height/2)*1000/innerHeight}]:[];
         });
-        shot=await send({type:'elecShot',viewport:drawing.viewport,findRows:findScreenRows,drawingPreview:pointMode||observation,activity,vfAnchors,regions:drawing.regions.map(({x,y,width,height})=>({x,y,width,height})),hotspots:drawing.hotspots.map(({x,y,label})=>({x,y,label}))});
+        shot=await send({type:'elecShot',viewport:drawing.viewport,findRows:findScreenRows,drawingPreview:pointMode||observation,activity,vfAnchors,regions:dragMode?[]:drawing.regions.map(({x,y,width,height})=>({x,y,width,height})),hotspots:dragMode?[]:drawing.hotspots.map(({x,y,label})=>({x,y,label}))});
         const sameView=innerWidth===drawing.viewport.width&&innerHeight===drawing.viewport.height&&scrollX===captureScroll[0]&&scrollY===captureScroll[1]&&captureVersion===capturedViewVersion&&
           (!boxRect||curBox.isConnected&&Visual.sameRect(boxRect,topRect(curBox)))&&
           (!requiresVision||observation||drawing.regions.every(region=>region.el.isConnected&&Visual.sameRect(region.rect,topRect(region.el))));
@@ -1435,6 +1488,7 @@
           if(requiresVision){render({error:'La vista cambió durante la captura. Mantén el dibujo quieto y vuelve a analizar.'},ctx);return;}
           shot=null;
         }
+        if(dragMode&&shot?.dataUrl)ctx.dragView={version:captureVersion};
       }
       if(activeAnalysis === runId) host.style.visibility = '';
       if(!current(ctx)) return;
@@ -1486,16 +1540,16 @@
           'Interpreta las opciones visibles del enunciado o de la captura. Después de RESPUESTA: copia el texto completo de la opción elegida tal como aparece, en el mismo idioma. Si la pregunta es abierta, escribe la respuesta directa. Justifica aparte con POR QUÉ.\n'+
           (img&&!screenRows.length&&ctx.choiceView?.surfaces.length?'Si ves claramente una única opción elegida en la captura, añade después de RESPUESTA una línea CAJA: x1,y1,x2,y2. Usa coordenadas enteras de 0 a 1000 relativas a la captura completa, con origen arriba a la izquierda. Delimita únicamente la fila elegida de la pregunta, desde su icono hasta el final de su texto. Omite CAJA si la opción no se ve completa, si hay varias respuestas o si la respuesta es abierta. Esta caja solo sirve para mostrar el resaltado.\n':'')+'\n'
         : '';
-      const ptxt = packet ? packet.text : manualPrompt + registryPrompt(ctx.registry) + state + hotspotPrompt + pageText();
+      const ptxt = dragMode ? pageText() : packet ? packet.text : manualPrompt + registryPrompt(ctx.registry) + state + hotspotPrompt + pageText();
       if(lastAttempt?.ctx===ctx)lastAttempt.prompt=ptxt;
       const identity = Providers.fingerprint(JSON.stringify(Providers.cleanKeys(settings.ai || {})) + JSON.stringify({local:localOn&&useMode==='fast',...localConfig}));
-      const key = (ctx.vfContext ? 'vf8_' : 'q9_') + hash(identity + '|' + location.href + '|' + ptxt + '|' + useMode + '|' + requirePrecise + '|' + (img ? hash(img) : 'text'));
+      const key = (dragMode ? 'drag1_' : ctx.vfContext ? 'vf9_' : 'q9_') + hash(identity + '|' + location.href + '|' + ptxt + '|' + useMode + '|' + requirePrecise + '|' + (img ? hash(img) : 'text'));
       if(force !== true){ const c = await cacheGet(key); if(c){ render({...c, cached: true}, ctx); return; } }
       if(!current(ctx)) return;
       const useLocal=localOn&&useMode==='fast',t0=Date.now();
       let reviewing=false;
       tick=setInterval(()=>{if(runId===analysisSeq)go.innerHTML=`<span class="spin"></span> ${reviewing?'Comprobando afirmaciones':useLocal?'Respondiendo en tu ordenador':'Consultando tu API'}… ${Math.round((Date.now()-t0)/1000)} s`;},400);
-      const request={type:useLocal?'localAsk':'elecAsk',requestId:runId,vf:!!ctx.vfContext,text:ptxt,image:img,requiresVision,observation,manualQuiz:ctx.manualQuiz,screenMode,url:ctx.url,mode:useMode,requirePrecise};
+      const request={type:useLocal?'localAsk':'elecAsk',requestId:runId,drag:!!dragMode,vf:!!ctx.vfContext,text:ptxt,image:img,requiresVision,observation,manualQuiz:ctx.manualQuiz,screenMode,url:ctx.url,mode:useMode,requirePrecise};
       let result=await send(request);
       if(result?.error&&useLocal)result={...result,error:'IA local: '+result.error+' No se ha consultado la API. Pulsa Usar API en el apartado de IA local si quieres cambiar.'};
       if(lastAttempt?.ctx===ctx){lastAttempt.rawResult=result;lastAttempt.result=result;}
@@ -1594,57 +1648,97 @@
   };
   // ---------- pasar a la siguiente después de que TÚ compruebes y salga «Correcte» ----------
   // No elige ni comprueba respuestas: solo pulsa la flecha de «siguiente» por ti.
-  let nextOn = false, fbWas = false, cdTimer = null;
-  const OKFB = /^\s*(correcte|correcto|correct|ben fet|molt bé|muy bien)\b/i;
-  const visible = el => { const r = el.getBoundingClientRect(); const cs = el.ownerDocument.defaultView.getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
-  const disabled = el => el.disabled || el.getAttribute('aria-disabled') === 'true' || /disabled|inactive/i.test(el.getAttribute('class') || '') || parseFloat(el.ownerDocument.defaultView.getComputedStyle(el).opacity) < 0.6;
-  function okFeedback(){
-    const box = activityBox(), registry = registryFor(box), rows = [...registry.choices.map(t => t.row), ...registry.vfs.map(t => t.row)];
-    for(const d of docs()) for(const el of rootOf(d).querySelectorAll('div,p,span,section')){
-      if(el.closest('#__msElecHost')) continue;
-      if(rows.some(row => row === el || row.contains(el)) || el.closest('label,button,[role=radio],[role=checkbox]')) continue;
-      if(box && !box.contains(el) && !el.closest('[role=status],[role=alert],[class*=feedback],[class*=result],[class*=success]')) continue;
-      const t = (el.innerText || '').trim(); if(t.length > 400 || Core.feedback(t) !== 'correct') continue;
-      if(shown(el)) return el;
+  let nextOn = false, fbWas = '', cdTimer = null;
+  const disabled = el => el.disabled || el.matches('[disabled],fieldset[disabled] *') || el.getAttribute('aria-disabled') === 'true' || /disabled|inactive/i.test(el.getAttribute('class') || '') || parseFloat(el.ownerDocument.defaultView.getComputedStyle(el).opacity) < 0.6;
+  function feedbackRegion(box, rows=[]){
+    if(!box) return null;
+    const bounds=box.getBoundingClientRect(), around=box.nextElementSibling;
+    const nodes=[...box.querySelectorAll('div,section,aside,p,[role=status],[role=alert]')];
+    if(around)nodes.push(around,...around.querySelectorAll('[role=status],[role=alert],[class*=feedback],[class*=result]'));
+    const confirm=[...box.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]')]
+      .find(el=>shown(el)&&checkButtonText.test((el.innerText||el.value||'').trim()));
+    const buttonTop=confirm?.getBoundingClientRect().top??-Infinity;
+    const matches=[];
+    for(const el of nodes){
+      if(own(el)||el.closest('label,button,[role=radio],[role=checkbox]')||rows.some(row=>row&&(row===el||row.contains(el)))) continue;
+      const rect=el.getBoundingClientRect(), inside=box.contains(el);
+      if(rect.width<Math.max(100,bounds.width*.45)||rect.height<20||rect.height>Math.min(190,bounds.height*.85)||
+        rect.left<bounds.left-12||rect.right>bounds.right+12||!shown(el)) continue;
+      if(inside ? rect.bottom<bounds.bottom-52||rect.top<buttonTop-3 : rect.top<bounds.bottom-10||rect.top>bounds.bottom+65) continue;
+      if(el.querySelector('input,button,select,textarea,[role=radio],[role=checkbox]')) continue;
+      const status=el.matches('[role=status],[role=alert],[class*=feedback],[class*=result],[class*=success]');
+      const text=(el.innerText||'').trim();
+      if(text.length>500||(!text&&!status)) continue;
+      const word=Core.feedback(text);
+      const color=Core.feedbackColor(el.ownerDocument.defaultView.getComputedStyle(el).backgroundColor);
+      if(!word&&!color) continue;
+      if(color==='incorrect'||word==='incorrect')matches.push({el,value:'incorrect'});
+      else if(color==='correct'||word==='correct')matches.push({el,value:'correct'});
     }
-    return null;
+    return matches.find(result=>result.value==='incorrect')||matches[0]||null;
+  }
+  function okFeedback(){
+    const box=activityBox(), registry=registryFor(box);
+    const status=feedbackRegion(box,[...registry.choices.map(item=>item.row),...registry.vfs.map(item=>item.row)]);
+    return status?.value==='correct'?box:null;
   }
   function findNext(near){
-    const all = [];
-    for(const d of docs()) all.push(...d.querySelectorAll('button,a,[role=button],[onclick]'));
-    const c = all.filter(el => !el.closest('#__msElecHost') && shown(el) && !disabled(el));
+    const nb=near.getBoundingClientRect(), d=near.ownerDocument;
+    const all=[...rootOf(d).querySelectorAll('button,a,[role=button],[onclick],[class*=arrow],[class*=chevron],[class*=next],[class*=prev]')].filter(el=>{
+      if(own(el)||near.contains(el)||!shown(el))return false;
+      const r=el.getBoundingClientRect();
+      return r.top>=nb.bottom-8&&r.top<=nb.bottom+240&&r.left>=nb.left-30&&r.left<=nb.right+30;
+    });
+    const candidates=all.filter(el=>!all.some(parent=>parent!==el&&parent.contains(el)));
     const hint = el => ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '') + ' ' + (el.getAttribute('class') || '') + ' ' + (el.id || '') + ' ' + (el.innerText || '')).toLowerCase();
-    const named = c.filter(el => /(next|seg[uü]ent|siguiente|endavant|forward|chevron-right|arrow-right|continua|continuar)/.test(hint(el)) && !/(prev|anterior|back|enrere|left)/.test(hint(el)));
-    if(named.length) return named.sort((a, b) => b.getBoundingClientRect().left - a.getBoundingClientRect().left)[0];
-    // flechas sin nombre: botones pequeños sin texto, debajo del recuadro de la respuesta; la de más a la derecha
-    const nb = near ? near.getBoundingClientRect() : null;
-    const icons = c.filter(el => { const r = el.getBoundingClientRect(); return !(el.innerText || '').trim() && r.width <= 70 && r.height <= 70 && (!nb || (r.top >= nb.top - 10 && r.top - nb.bottom < 200)); });
-    if(icons.length >= 2) return icons.sort((a, b) => b.getBoundingClientRect().left - a.getBoundingClientRect().left)[0];
+    const backward=el=>/(prev|anterior|back|enrere|left)/.test(hint(el));
+    const named=candidates.find(el=>/(next|seg[uü]ent|siguiente|endavant|forward|chevron-right|arrow-right|continua|continuar)/.test(hint(el))&&!backward(el));
+    if(named)return disabled(named)?null:named;
+    // El anterior puede estar desactivado aunque el siguiente esté disponible.
+    const icons=candidates.filter(el=>{
+      const r=el.getBoundingClientRect();
+      return /^[‹›«»←→❮❯<>\s]*$/.test(el.innerText||'')&&r.width>=16&&r.width<=70&&r.height>=16&&r.height<=70;
+    }).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
+    for(const [index,right] of icons.entries()){
+      if(backward(right)||disabled(right))continue;
+      const r=right.getBoundingClientRect();
+      if(icons.slice(0,index).some(left=>{
+        const l=left.getBoundingClientRect();
+        return left.parentElement===right.parentElement&&Math.abs(l.top-r.top)<8&&r.left-l.right>=-2&&r.left-l.right<=45&&Math.abs(l.width-r.width)<=12;
+      }))return right;
+    }
     return null;
   }
   function cancelCd(){ clearTimeout(cdTimer); cdTimer = null; $('.cd').classList.remove('on'); }
   $('.cdx').onclick = cancelCd;
-  function startCd(fb){
+  function startCd(){
     if(cdTimer !== null) return;
     const cd = $('.cd'), t = $('.cdt'), question = sig();
-    t.textContent = '✅ Correcte · siguiente en 0,50 s'; cd.classList.add('on');
-    cdTimer = setTimeout(() => {
-      cancelCd();
-      if(!permissionReady||!nextOn || document.hidden || sig() !== question || !okFeedback()) return;
-      const nx = findNext(fb);
-      if(nx) nx.click(); else { t.textContent = 'No encuentro el botón de siguiente: pásalo tú.'; cd.classList.add('on'); setTimeout(() => cd.classList.remove('on'), 2500); }
-    }, 500);
+    t.textContent = '✅ Ejercicio correcto · siguiente en 0,50 s'; cd.classList.add('on');
+    let remaining=8;
+    const advance=()=>{
+      const currentFeedback=okFeedback();
+      if(!permissionReady||!nextOn||document.hidden||sig()!==question||!currentFeedback){cancelCd();return;}
+      const nx=findNext(currentFeedback);
+      if(nx){cancelCd();nx.click();return;}
+      if(remaining-- > 0){cdTimer=setTimeout(advance,125);return;}
+      t.textContent='El botón de siguiente todavía no está disponible.';
+      cdTimer=setTimeout(cancelCd,2500);
+    };
+    cdTimer=setTimeout(advance,500);
   }
   function checkNext(){
     if(!permissionReady){cancelCd();return;}
     if(reportPausedSig&&reportPausedSig===sig()){cancelCd();return;}
     if(!nextOn) return;
-    const fb = okFeedback(), now = !!fb;
-    if(now && !fbWas) startCd(fb);
-    if(!now && cdTimer) cancelCd();
+    const fb = okFeedback(), now = fb ? sig() : '';
+    if(now !== fbWas){
+      cancelCd();
+      if(now) startCd();
+    }
     fbWas = now;
   }
-  function setNext(v, save){ nextOn = v; $('.nextChk').checked = v; fbWas = !!okFeedback(); if(save) api.storage.local.set({elecNext: v}); if(!v) cancelCd(); }
+  function setNext(v, save){ nextOn = v; $('.nextChk').checked = v; fbWas = okFeedback() ? sig() : ''; if(save) api.storage.local.set({elecNext: v}); if(!v) cancelCd(); }
   $('.nextChk').onchange = ev => setNext(ev.target.checked, true);
   try{ const g = api.storage.local.get('elecNext'); if(g && g.then) g.then(r => setNext(!!r.elecNext)); else api.storage.local.get('elecNext', r => setNext(!!r.elecNext)); }catch(e){}
   // ---------- modo automático: analiza solo cuando cambia el ejercicio ----------
@@ -1674,7 +1768,9 @@
   }
   function sig(){
     const box = activityBox();
-    const registry=registryFor(box),text = Core.questionText(box ? visibleText(box) : pageText()).replace(/[✗✕✖×✓✔]/g,'').replace(/\s+/g,' ').trim();
+    const registry=registryFor(box);
+    const feedback=box&&feedbackRegion(box,[...registry.choices.map(item=>item.row),...registry.vfs.map(item=>item.row)]);
+    const text=Core.questionText(box ? visibleText(box,feedback?.el) : pageText()).replace(/[✗✕✖×✓✔]/g,'').replace(/\s+/g,' ').trim();
     return location.href + '|' + navigationIdentity(box) + '|' + text + '|' + Core.structureKey(registry);
   }
 
@@ -1692,7 +1788,7 @@
     if(Date.now() - stableSince < 350){ autoScheduler.schedule(350 - (Date.now() - stableSince)); return; }
     const box = activityBox(), r = registryFor(box), hasControls = r.choices.length || r.vfs.length || r.fields.length;
     if(activityCompleted(box, r)){ lastSig = s; return; }
-    if(!s || s === lastSig || !box || (!hasControls && !r.drawing && !Core.visibleQuiz(visibleText(box))) || okFeedback()) return;
+    if(!s || s === lastSig || !box || (!hasControls && !r.drawing && !r.drag && !Core.visibleQuiz(visibleText(box))) || okFeedback()) return;
     lastSig = s; await analyze();
   });
   function setAuto(v, save){
@@ -1722,6 +1818,16 @@
     try{
       if(d!==document)d.addEventListener('scroll',invalidateCapturedView,true);
       for(const type of ['pointerdown', 'input', 'change', 'keydown']) d.addEventListener(type, manualChange, true);
+      d.addEventListener('click',event=>{
+        if(!event.isTrusted||own(event.target))return;
+        const target=event.target;
+        const selector='button,a,[role=button],[onclick],input[type=button],input[type=submit]';
+        const button=target.closest?.(selector)||target.closest?.('div,span');
+        if(button&&checkButtonText.test((button.innerText||button.value||'').trim())){
+          const box=activityBox();
+          if(box?.contains(button))lastCheckBox={box,url:location.href};
+        }
+      },true);
       new MutationObserver(muts => {
         const relevant = muts.some(m => !own(m.target) && !(m.addedNodes.length && !m.removedNodes.length && [...m.addedNodes].every(n => n.nodeType === 1 && own(n))));
         if(!relevant) return;

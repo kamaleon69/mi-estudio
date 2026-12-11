@@ -282,7 +282,27 @@
     });
   }
   function readChoices(image,choices){return choices.map(choice=>{const fill=darkFill(image,choice.rect);return{id:choice.id,value:fill===null?null:fill>.65?true:fill<.35?false:null};});}
-  const exported = {inside, purpleDots, inventory, parsePoints, choiceBox, quizRows, mergeVFRows, changedFrame, screenSelections, bindPoints, drawingPreview, frameRect, anchor, position, sameRect, darkFill, readVFPairs,readChoices};
+  function dragPairs(text, viewport){
+    const overlaps = (a,b) => Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>3 &&
+      Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>3;
+    const box = coords => {
+      const [x,y,right,bottom] = coords.split(',').map(Number);
+      if(x<0 || y<0 || right>1000 || bottom>1000) return null;
+      const width=(right-x)*viewport.width/1000, height=(bottom-y)*viewport.height/1000;
+      if(width<14 || height<12 || width>viewport.width*.6 || height>viewport.height*.4) return null;
+      return {x:x*viewport.width/1000,y:y*viewport.height/1000,width,height};
+    };
+    const pairs = [];
+    for(const line of String(text || '').split('\n')){
+      const match = line.match(/^\s*ARRASTRE\s*:\s*([^|]{1,160})\|\s*((?:\d{1,4}\s*,\s*){3}\d{1,4})\s*=>\s*((?:\d{1,4}\s*,\s*){3}\d{1,4})\s*$/i);
+      if(!match?.[1].trim()) continue;
+      const source=box(match[2]), target=box(match[3]);
+      if(source && target && !overlaps(source,target)) pairs.push({label:match[1].trim(),source,target});
+    }
+    return pairs.filter(pair => !pairs.some(other => other!==pair &&
+      [pair.source,pair.target].some(rect => [other.source,other.target].some(occupied => overlaps(rect,occupied)))));
+  }
+  const exported = {inside, purpleDots, inventory, parsePoints, choiceBox, quizRows, mergeVFRows, changedFrame, screenSelections, bindPoints, drawingPreview, frameRect, anchor, position, sameRect, darkFill, readVFPairs,readChoices,dragPairs};
   scope.MiEstudioVisual = exported;
   if(typeof module !== 'undefined' && module.exports) module.exports = exported;
 })(globalThis);
