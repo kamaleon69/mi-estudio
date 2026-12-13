@@ -24,3 +24,12 @@ Actualizar: reemplaza los archivos, recarga la extensión y recarga Mi Estudio y
 En la web, Ajustes → i Cómo instalarla incluye cinco ilustraciones ampliables para Chrome/Edge y Firefox/Zen.
 Las preguntas completadas o corregidas no se vuelven a analizar. La evidencia y los botones se validan; no se garantiza que el modelo deduzca siempre la respuesta técnica correcta.
 El ayudante integrado de Electude requiere ordenador. En móvil puedes consultar capturas en el chat de Mi Estudio.
+
+CUENTA GOOGLE (v2.5.0)
+1. En https://console.cloud.google.com crea un proyecto y activa "Google Drive API".
+2. Crea un ID de cliente OAuth:
+   - Chrome/Edge: tipo "Extensión de Chrome" con el ID de la extensión.
+   - Firefox/Zen: tipo "Aplicación web" con URI de redirección = browser.identity.getRedirectURL().
+3. Sustituye CONFIGURA_TU_CLIENT_ID en manifest.json > oauth2.client_id.
+Los datos se guardan en la carpeta privada de la app en tu Drive (.mi-estudio/sync-data.json).
+El token se guarda cifrado (AES-GCM) en storage.local.
