@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Mi Estudio · Sincronizar",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "description": "Ayuda en Electude con APIs de Gemini, Groq, OpenRouter Free, Claude y OpenAI. Autocompletar en Preciso o Rápido y tiempos configurables.",
   "permissions": [
     "scripting",
     "tabs",
     "activeTab",
     "storage",
-    "contextMenus"
+    "contextMenus",
+    "identity"
   ],
   "host_permissions": [
     "https://moodle4.net.fje.edu/*",
@@ -19,7 +20,9 @@
     "https://api.anthropic.com/*",
     "https://api.openai.com/*",
     "https://api.groq.com/*",
-    "https://openrouter.ai/*"
+    "https://openrouter.ai/*",
+    "https://www.googleapis.com/*",
+    "https://oauth2.googleapis.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -77,5 +80,14 @@
   "homepage_url": "https://kamaleon69.github.io/mi-estudio/",
   "optional_permissions": [
     "clipboardWrite"
-  ]
+  ],
+  "oauth2": {
+    "client_id": "CONFIGURA_TU_CLIENT_ID.apps.googleusercontent.com",
+    "scopes": [
+      "openid",
+      "email",
+      "profile",
+      "https://www.googleapis.com/auth/drive.appdata"
+    ]
+  }
 }
