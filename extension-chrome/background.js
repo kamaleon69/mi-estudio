@@ -11,10 +11,25 @@ let syncJob = null;
 const aiJobs = new Map();
 const access=new globalThis.MiEstudioPermissions.Access(api);
 const isInternal=sender=>sender.id===api.runtime.id&&(!sender.url||sender.url.startsWith(api.runtime.getURL('')));
+const fromApp=sender=>sender.id===api.runtime.id&&sender.frameId===0&&sender.url?.startsWith(APP_URL)&&Number.isInteger(sender.tab?.id);
+const syncMessages=new Set(['sync','syncCancel','syncLogin']);
 const workMessages=new Set(['sync','capture','localAsk','elecAsk','elecShot','elecVerifyVF','elecVerifyChoices','openLocalAI','localStatus','helperShot','helperChat','syncLogin']);
 
 api.runtime.onMessage.addListener((m,sender,reply)=>{
-  if(workMessages.has(m?.type)){access.ensure(sender.tab?.id).then(state=>{if(!state.ready){if(m.type==='capture')tell(sender.tab.id,{type:'MS_EXT_CAPERR',text:state.error});if(m.type==='sync'){tell(sender.tab.id,{type:'MS_EXT_SETUP_REQUIRED',text:state.error});tell(sender.tab.id,{type:'MS_EXT_DONE'});}reply(state);return;}handleMessage(m,sender,reply);}).catch(error=>reply({error:error.message}));return true;}
+  if(syncMessages.has(m?.type)&&!fromApp(sender)){reply({error:'Abre Mi Estudio para sincronizar.'});return;}
+  if(workMessages.has(m?.type)){
+    const setup=m.type==='sync'&&m.automatic===true?access.status():access.ensure(sender.tab?.id);
+    setup.then(state=>{
+      if(state.ready){handleMessage(m,sender,reply);return;}
+      if(m.type==='capture')tell(sender.tab.id,{type:'MS_EXT_CAPERR',text:state.error});
+      if(m.type==='sync'){
+        tell(sender.tab.id,{type:'MS_EXT_SETUP_REQUIRED',requestId:m.requestId,text:state.error});
+        tell(sender.tab.id,{type:'MS_EXT_DONE',requestId:m.requestId});
+      }
+      reply(state);
+    }).catch(error=>reply({error:error.message}));
+    return true;
+  }
   return handleMessage(m,sender,reply);
 });
 function handleMessage(m, sender, reply){
@@ -40,13 +55,11 @@ function handleMessage(m, sender, reply){
   if(m?.type==='setupComplete'&&isInternal(sender)){access.finish().then(reply);return true;}
   if(m?.type==='setupStart'&&isInternal(sender)){access.start().then(reply);return true;}
   if(m?.type==='createErrorReport'&&sender.tab&&/^https:\/\/[^/]*\.electude\.eu\//.test(sender.tab.url||'')){saveErrorReport(m,sender).then(reply,error=>reply({error:error.message}));return true;}
-  if(m?.type==='sync'&&sender.tab){runSync(sender.tab.id,m,sender.tab.windowId);reply({accepted:true});}
-  if(m?.type==='syncCancel'&&syncJob&&sender.tab?.id===syncJob.owner){
-    cancelSync(syncJob).then(()=>reply({cancelled:true}),error=>reply({error:error.message}));
-    return true;
-  }
-  if(m?.type==='syncLogin'&&syncJob&&sender.tab?.id===syncJob.owner){
-    focusLogin(syncJob,m.source).then(reply,error=>reply({error:error.message}));
+  if(m?.type==='sync'&&sender.tab){reply(runSync(sender.tab.id,m,sender.tab.windowId));return;}
+  if(m?.type==='syncCancel'||m?.type==='syncLogin'){
+    if(!syncJob||sender.tab?.id!==syncJob.owner||m.requestId!==syncJob.requestId){reply({error:'La sincronización ya ha terminado.'});return;}
+    const action=m.type==='syncCancel'?cancelSync(syncJob).then(()=>({cancelled:true})):focusLogin(syncJob,m.source);
+    action.then(reply,error=>reply({error:error.message}));
     return true;
   }
   if(['helperShot','helperChat'].includes(m?.type)){
@@ -72,6 +85,7 @@ function handleMessage(m, sender, reply){
     askLocalModel(m,job.controller.signal).then(reply,error=>reply({error:error.message})).finally(()=>{if(aiJobs.get(sender.tab.id)===job)aiJobs.delete(sender.tab.id);});return true;
   }
   if(m && m.type === 'elecPrompt'){ reply({prompt: ELEC_PROMPT}); return; }
+  if(m?.type==='updateMode'){installationMode().then(reply);return true;}
   if(m && m.type === 'checkUpdate'){ checkUpdate().then(reply); return true; }
   if(m && m.type === 'openUpdate'){ openAppTab('#ext-update'); }
   if(m && m.type === 'openClaude' && typeof m.q === 'string') api.tabs.create({url: 'https://claude.ai/new?q=' + encodeURIComponent(m.q.slice(0, 6500))});
@@ -149,18 +163,49 @@ async function selectAI(m){
 }
 // ---------- aviso de versión nueva (version.json en GitHub) ----------
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
-async function checkUpdate(){
-  const mine = api.runtime.getManifest().version;
-  if(!(await access.status()).ready)return{mine,needsSetup:true};
+async function installationMode(){
   try{
-    const r = await fetch(APP_URL + 'version.json?t=' + Date.now(), {cache: 'no-store'}); if(!r.ok) return {mine};
-    const v = await r.json(), latest = v && v.extension, newer = !!latest && vLess(mine, latest);
-    try{ api.action.setBadgeText({text: newer ? 'NEW' : ''}); if(newer) api.action.setBadgeBackgroundColor({color: '#10b981'}); api.action.setTitle({title: newer ? 'Mi Estudio: hay una versión nueva (v' + latest + ')' : 'Mi Estudio (en Electude: ayuda IA)'}); }catch(e){}
-    return {mine, latest, newer};
-  }catch(e){ return {mine}; }
+    const {installInfo}=await api.storage.local.get('installInfo');
+    if(installInfo?.temporary)return 'manual';
+    const details=await api.management?.getSelf?.();
+    if(details?.installType==='development')return 'manual';
+    if(details?.installType==='normal')return 'automatic';
+  }catch{}
+  return 'unknown';
 }
-api.runtime.onInstalled.addListener(async details=>{await api.storage.local.set({installInfo:{temporary:details?.temporary===true,version:api.runtime.getManifest().version,at:Date.now()}});if(!(await access.status()).ready)await access.open();else checkUpdate();});
+let versionCheck;
+async function checkUpdate(){
+  const mine=api.runtime.getManifest().version;
+  if(!(await access.status()).ready)return {mine,needsSetup:true};
+  if(versionCheck&&Date.now()-versionCheck.at<600000)return versionCheck.result;
+  versionCheck={at:Date.now(),result:(async()=>{
+    const mode=await installationMode();
+    try{
+      const config=await fetch(APP_URL+'version.json',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+      if(!config.ok)return {mine,mode};
+      const {extension:latest}=await config.json();
+      const newer=typeof latest==='string'&&/^\d+(?:\.\d+){1,3}$/.test(latest)&&vLess(mine,latest);
+      const badge=mode==='manual'&&newer;
+      try{
+        await api.action.setBadgeText({text:badge?'NEW':''});
+        if(badge)await api.action.setBadgeBackgroundColor({color:'#10b981'});
+        await api.action.setTitle({title:badge?'Mi Estudio: versión nueva (v'+latest+')':'Mi Estudio (en Electude: ayuda IA)'});
+      }catch{}
+      return {mine,latest,mode,newer:badge};
+    }catch{return {mine,mode};}
+  })()};
+  return versionCheck.result;
+}
+api.runtime.onInstalled.addListener(async details=>{
+  await api.storage.local.set({installInfo:{temporary:details?.temporary===true,version:api.runtime.getManifest().version,at:Date.now()}});
+  if(!(await access.status()).ready){if(details?.reason!=='update')await access.open();return;}
+  await checkUpdate();
+});
 for(const event of [api.permissions.onAdded,api.permissions.onRemoved])event?.addListener(()=>access.notify().catch(()=>{}));
+api.permissions.onRemoved?.addListener(()=>{
+  access.status().then(state=>{if(!state.ready&&syncJob)return cancelSync(syncJob);}).catch(()=>{});
+});
+api.tabs.onRemoved?.addListener(id=>{if(syncJob?.owner===id)cancelSync(syncJob).catch(()=>{});});
 if(api.runtime.onStartup) api.runtime.onStartup.addListener(() => checkUpdate());
 async function openAppTab(hash = ''){
   const [t] = await api.tabs.query({url: APP_URL + '*'});
@@ -641,8 +686,8 @@ async function waitLoad(tabId, ms = 30000){
 function readyUrl(src, url, m){
   try{
     const u = new URL(url);
-    if(src === 'moodle') return u.origin === new URL(m.moodleUrl).origin && !/\/login\//.test(u.pathname) && !/\/auth\//.test(u.pathname);
-    return u.hostname === 'classroom.google.com' && /\/a\/(not-turned-in|missing|turned-in)\//.test(u.pathname);
+    if(src === 'moodle') return u.origin === new URL(m.moodleUrl).origin && !/\/(?:login|auth)(?:\/|$)/.test(u.pathname);
+    return u.origin === 'https://classroom.google.com' && /\/a\/(not-turned-in|missing|turned-in)\//.test(u.pathname);
   }catch(e){ return false; }
 }
 function syncTargets(message){
@@ -653,7 +698,7 @@ function syncTargets(message){
     let url;
     try{url=new URL(base);}catch{continue;}
     if(url.protocol!=='https:'||url.username||url.password)continue;
-    if(source==='classroom'&&url.hostname!=='classroom.google.com')continue;
+    if(source==='classroom'&&(url.origin!=='https://classroom.google.com'||!/^\/(?:u\/\d+\/)?a\/not-turned-in\/all\/?$/.test(url.pathname)))continue;
     if(source==='moodle'){
       url.pathname=url.pathname.replace(/\/+$/,'')+'/my/';
       url.search='';url.hash='';
@@ -686,8 +731,8 @@ async function classroomSyncUrl(address,windowId){
 async function readSource(job,target,message){
   const {source}=target;
   let {url}=target;
-  let id,timer;
-  const progress=(text,login=false)=>{if(!job.cancelled)tell(job.owner,{type:'MS_EXT_PROGRESS',source,text,login});};
+  let id,timer,heartbeat;
+  const progress=(text,login=false)=>reportSync(job,{type:'MS_EXT_PROGRESS',source,text,login});
   try{
     if(job.cancelled)return;
     progress('Conectando con '+NAME[source]+'…');
@@ -695,7 +740,7 @@ async function readSource(job,target,message){
     if(job.cancelled)return;
     const opened=await api.tabs.create({url,active:false,...(Number.isInteger(job.windowId)?{windowId:job.windowId}:{})});
     id=opened.id;job.tabs.set(source,id);
-    const deadline=Date.now()+180000;
+    const deadline=Date.now()+(job.automatic?25000:180000);
     let ready=false, retriedClassroom=false;
     while(!job.cancelled&&Date.now()<deadline){
       const tab=await tabNow(id);
@@ -705,6 +750,7 @@ async function readSource(job,target,message){
         retriedClassroom=true;
         await api.tabs.update(id,{url});
       }else if(tab.status==='complete'&&!job.login.has(source)){
+        if(job.automatic){reportSync(job,{type:'MS_EXT_RESULT',result:{src:source,needsLogin:true}});return;}
         job.login.add(source);
         progress('Inicia sesión en '+NAME[source]+' y la sincronización continuará.',true);
       }
@@ -714,41 +760,56 @@ async function readSource(job,target,message){
     if(!ready)throw new Error('Se agotó el tiempo de conexión.');
     job.login.delete(source);
     progress('Leyendo tareas de '+NAME[source]+'…');
+    heartbeat=setInterval(()=>{if(!job.cancelled)void tabNow(id);},15000);
     const reading=api.scripting.executeScript({target:{tabId:id},world:'MAIN',func:__msSync,args:['__RETURN__',{from:Number(message.from)||0}]});
     const [response]=await Promise.race([reading,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Se agotó el tiempo de lectura.')),90000);})]);
     if(!response?.result)throw new Error('La plataforma no devolvió una lista válida.');
+    if(response.result.error)throw new Error(response.result.error);
+    if(!Array.isArray(response.result.tasks))throw new Error('No se pudo leer la lista de tareas.');
     if(source==='classroom'){
       const expected=new URL(url).searchParams.get('authuser'), actual=response.result.account;
-      if(expected?.includes('@')&&actual&&expected.toLowerCase()!==actual.toLowerCase()){
+      if(expected?.includes('@')&&!actual)throw new Error('No se pudo verificar el correo activo de Classroom. Abre esa cuenta y vuelve a sincronizar.');
+      if(expected?.includes('@')&&expected.toLowerCase()!==actual.toLowerCase()){
         throw new Error('Classroom abrió '+actual+'. Selecciona '+expected+' en Google y vuelve a sincronizar.');
       }
     }
-    if(!job.cancelled)tell(job.owner,{type:'MS_EXT_RESULT',result:{...response.result,src:source}});
+    reportSync(job,{type:'MS_EXT_RESULT',result:{...response.result,src:source}});
   }catch(error){
-    if(!job.cancelled)tell(job.owner,{type:'MS_EXT_RESULT',result:{src:source,error:error.message}});
+    reportSync(job,{type:'MS_EXT_RESULT',result:{src:source,error:error.message}});
   }finally{
-    clearTimeout(timer);job.tabs.delete(source);job.login.delete(source);
+    clearTimeout(timer);clearInterval(heartbeat);job.tabs.delete(source);job.login.delete(source);
     if(id!=null)try{await api.tabs.remove(id);}catch{}
   }
 }
-async function runSync(appTab,message,windowId){
+function reportSync(job,message){
+  if(!job.cancelled||message.type==='MS_EXT_DONE')tell(job.owner,{...message,requestId:job.requestId});
+}
+function runSync(appTab,message,windowId){
+  const requestId=message.requestId;
   if(syncJob){
-    if(syncJob.owner!==appTab){
-      tell(appTab,{type:'MS_EXT_RESULT',result:{error:'Ya hay una sincronización abierta en otra pestaña de Mi Estudio.'}});
+    const error='Ya hay una sincronización en curso.';
+    if(requestId===undefined){
+      tell(appTab,{type:'MS_EXT_RESULT',result:{error}});
       tell(appTab,{type:'MS_EXT_DONE'});
     }
-    return;
+    return {accepted:false,busy:true,error};
   }
-  const job={owner:appTab,windowId,tabs:new Map(),login:new Set(),cancelled:false};
+  const targets=syncTargets(message);
+  if(!targets.length){
+    const error='Revisa las direcciones de tus plataformas en Ajustes.';
+    if(requestId===undefined){
+      tell(appTab,{type:'MS_EXT_RESULT',result:{error}});
+      tell(appTab,{type:'MS_EXT_DONE'});
+    }
+    return {accepted:false,error};
+  }
+  const job={owner:appTab,windowId,requestId,automatic:message.automatic===true,tabs:new Map(),login:new Set(),cancelled:false};
   syncJob=job;
-  try{
-    const targets=syncTargets(message);
-    if(!targets.length)tell(appTab,{type:'MS_EXT_RESULT',result:{error:'Revisa las direcciones de tus plataformas en Ajustes.'}});
-    await Promise.all(targets.map(target=>readSource(job,target,message)));
-  }finally{
+  Promise.allSettled(targets.map(target=>readSource(job,target,message))).then(()=>{
     syncJob=null;
-    tell(appTab,{type:'MS_EXT_DONE',cancelled:job.cancelled});
-  }
+    reportSync(job,{type:'MS_EXT_DONE',cancelled:job.cancelled});
+  });
+  return {accepted:true};
 }
 
 // ===== Código de lectura (copiado automáticamente de la app: es el mismo que usa el marcador) =====
@@ -812,7 +873,7 @@ function __msSync(APP, OPTS){
       const sk = (window.M && M.cfg && M.cfg.sesskey) || ((document.documentElement.innerHTML.match(/"sesskey":"([^"]+)"/) || [])[1]);
       if(sk && window.M){
         const root = (M.cfg && M.cfg.wwwroot) || location.origin;
-        const call = async (n, a) => { const r = await fetch(root + '/lib/ajax/service.php?sesskey=' + sk + '&info=' + n, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify([{index: 0, methodname: n, args: a}])}); const j = await r.json(); if(j[0].error) throw new Error((j[0].exception && j[0].exception.message) || n); return j[0].data; };
+        const call = async (n, a) => { const r = await fetch(root + '/lib/ajax/service.php?sesskey=' + sk + '&info=' + n, {method: 'POST', signal: AbortSignal.timeout(12000), headers: {'Content-Type': 'application/json'}, body: JSON.stringify([{index: 0, methodname: n, args: a}])}); const j = await r.json(); if(j[0].error) throw new Error((j[0].exception && j[0].exception.message) || n); return j[0].data; };
         const now = Math.floor(Date.now() / 1000);
         prog('leyendo tareas pendientes…');
         const ev = await call('core_calendar_get_action_events_by_timesort', {timesortfrom: Math.floor(FROM / 1000), limitnum: 50});
@@ -821,11 +882,21 @@ function __msSync(APP, OPTS){
         const tasks = (ev.events || []).map(e => ({id: (String(e.url || '').match(/id=(\d+)/) || [])[1] || ('e' + e.id), title: e.activityname || e.name, course: e.course ? e.course.fullname : '', due: e.timesort * 1000, url: e.url || e.viewurl, kind: e.modulename, action: e.action ? e.action.name : '', late: !!e.overdue, status: e.overdue || e.timesort < now ? 'missing' : 'pending'}));
         const taskById = new Map(tasks.map(task=>[String(task.id),task]));
         /* tareas entregadas / calificadas / no presentadas: estado de cada tarea del curso */
-        const todo = [];
-        for(const c of (cs.courses || [])){
-          try{ const st = await call('core_courseformat_get_state', {courseid: c.id}); const S = typeof st === 'string' ? JSON.parse(st) : st;
-            (S.cm || []).filter(m => m.module === 'assign' && m.uservisible !== false).forEach(m => todo.push({cm: m, course: c.fullname})); }catch(e){partial=true;}
+        const courses=cs.courses||[], groups=[];
+        let nextCourse=0;
+        async function readCourses(){
+          while(nextCourse<courses.length){
+            const index=nextCourse++, course=courses[index];
+            try{
+              const response=await call('core_courseformat_get_state',{courseid:course.id});
+              const state=typeof response==='string'?JSON.parse(response):response;
+              groups[index]=(state.cm||[]).filter(item=>item.module==='assign'&&item.uservisible!==false)
+                .map(cm=>({cm,course:course.fullname}));
+            }catch{partial=true;}
+          }
         }
+        await Promise.all([readCourses(),readCourses(),readCourses()]);
+        const todo=groups.flat();
         let done = 0;
         const worker = async () => { for(;;){ const it = todo.shift(); if(!it) return; try{
           const html = await fetch(it.cm.url, {credentials:'include',signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok||/\/login\//.test(r.url))throw new Error('Tarea inaccesible');return r.text();});

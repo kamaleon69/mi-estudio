@@ -1,11 +1,17 @@
 // Puente entre la web de Mi Estudio y la extensión. Solo reenvía mensajes; no lee nada de la página.
 const api = (typeof browser !== 'undefined' && browser.runtime) ? browser : chrome;
 const VERSION = api.runtime.getManifest().version;
-const hello=async()=>{let status;try{status=await api.runtime.sendMessage({type:'getSetupStatus'});}catch{}window.postMessage({type:'MS_EXT_PERMISSIONS',ready:status?.ready===true},location.origin);window.postMessage({type:'MS_EXT_HERE',version:VERSION,microsoftSync:true},location.origin);};
+const hello=async()=>{
+  const inspect=async type=>{try{return await api.runtime.sendMessage({type});}catch{return null;}};
+  const [status,channel]=await Promise.all([inspect('getSetupStatus'),inspect('updateMode')]);
+  if(!status)return;
+  window.postMessage({type:'MS_EXT_PERMISSIONS',ready:status?.ready===true},location.origin);
+  window.postMessage({type:'MS_EXT_HERE',version:VERSION,syncProtocol:2,updateMode:channel,microsoftSync:true},location.origin);
+};
 hello();
 document.addEventListener('DOMContentLoaded', hello);
 window.addEventListener('message', e => {
-  if(e.source !== window || !e.data || typeof e.data.type !== 'string') return;
+  if(e.source !== window || e.origin!==location.origin || !e.data || typeof e.data.type !== 'string') return;
   if(e.data.type === 'MS_EXT_PING') hello();
   if(e.data.type==='MS_EXT_CLASSROOM_DRAFT'&&/^[a-f0-9-]{36}$/.test(e.data.ticket||'')){
     const ticket=e.data.ticket;
@@ -36,10 +42,13 @@ window.addEventListener('message', e => {
   if(e.data.type==='MS_EXT_OPEN_SETUP')api.runtime.sendMessage({type:'openSetup'});
   if(e.data.type === 'MS_EXT_CAPTURE') api.runtime.sendMessage({type: 'capture'});
   if(e.data.type==='MS_EXT_SYNC'){
-    api.runtime.sendMessage({type:'sync',what:e.data.what,moodleUrl:e.data.moodleUrl,classroomUrl:e.data.classroomUrl,from:e.data.from})
-      .catch(()=>window.postMessage({type:'MS_EXT_SYNC_FAILED'},location.origin));
+    const {what,moodleUrl,classroomUrl,from,requestId,automatic}=e.data;
+    const fail=(error,busy=false)=>window.postMessage({type:'MS_EXT_SYNC_FAILED',requestId,error,busy},location.origin);
+    api.runtime.sendMessage({type:'sync',what,moodleUrl,classroomUrl,from,requestId,automatic:automatic===true})
+      .then(reply=>{if(reply?.accepted===false||reply?.error&&!reply.needsSetup)fail(reply.error,reply.busy===true);})
+      .catch(()=>fail('La extensión no respondió. Recarga Mi Estudio y vuelve a sincronizar.'));
   }
-  if(e.data.type==='MS_EXT_SYNC_CANCEL')api.runtime.sendMessage({type:'syncCancel'}).catch(()=>{});
-  if(e.data.type==='MS_EXT_SYNC_LOGIN')api.runtime.sendMessage({type:'syncLogin',source:e.data.source}).catch(()=>{});
+  if(e.data.type==='MS_EXT_SYNC_CANCEL')api.runtime.sendMessage({type:'syncCancel',requestId:e.data.requestId}).catch(()=>{});
+  if(e.data.type==='MS_EXT_SYNC_LOGIN')api.runtime.sendMessage({type:'syncLogin',source:e.data.source,requestId:e.data.requestId}).catch(()=>{});
 });
-api.runtime.onMessage.addListener(m => { if(m && typeof m.type === 'string' && m.type.startsWith('MS_')) window.postMessage(m, '*'); });
+api.runtime.onMessage.addListener(m => { if(m && typeof m.type === 'string' && m.type.startsWith('MS_')) window.postMessage(m, location.origin); });

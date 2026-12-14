@@ -22,3 +22,11 @@ test('el paquete de Firefox apunta a un manifiesto de actualizaciones con el mis
  assert.match(gecko.update_url,/^https:\/\/kamaleon69\.github\.io\/mi-estudio\/firefox-updates\.json$/);
  assert.ok(Array.isArray(metadata.addons[gecko.id].updates));
 });
+test('la instalación permanente ofrece la última versión firmada del canal oficial',()=>{
+  const {firefoxRelease}=require('../browser-install.js');
+  const id='mi-estudio-sync@kamaleon69.github.io';
+  const build=version=>({version,update_hash:'sha256:'+'1'.repeat(64),update_link:'https://github.com/kamaleon69/mi-estudio/releases/download/firefox-v'+version+'/mi-estudio-'+version+'.xpi'});
+  const feed={addons:{[id]:{updates:[build('2.4.2'),{...build('5.0.0'),update_link:'https://unknown.example/mi-estudio.xpi'},build('2.4.10'),{...build('2.9.9'),update_hash:'sha1:123'}]}}};
+  assert.deepEqual(firefoxRelease(feed),{version:'2.4.10',url:build('2.4.10').update_link});
+  assert.equal(firefoxRelease({addons:{[id]:{updates:[]}}}),null);
+});

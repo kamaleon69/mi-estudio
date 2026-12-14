@@ -27,6 +27,32 @@ jobs:
         with:
           node-version: '22'
       - run: python3 tools/empaquetar.py --output /tmp/mi-estudio.zip
+      - name: Comprobar los mismos archivos que ofrece la web
+        run: |
+          git diff --exit-code -- extension-chrome extension-firefox
+          python3 - <<'PYTHON'
+          from io import BytesIO
+          import subprocess
+          from zipfile import ZipFile
+
+          for path in ('mi-estudio-extension.zip', 'mi-estudio-extension-firefox.zip'):
+              with ZipFile(BytesIO(subprocess.check_output(['git', 'show', 'HEAD:' + path]))) as published, ZipFile(path) as built:
+                  if sorted(published.namelist()) != sorted(built.namelist()) or any(
+                      published.read(name) != built.read(name) for name in built.namelist()
+                  ):
+                      raise SystemExit('Regenera el paquete de la web ' + path + ' con tools/empaquetar.py.')
+          PYTHON
+      - name: Mostrar canales habilitados
+        env:
+          CHROME: ${{ vars.PUBLICAR_CHROME }}
+          EDGE: ${{ vars.PUBLICAR_EDGE }}
+          FIREFOX: ${{ vars.PUBLICAR_FIREFOX }}
+        run: |
+          printf '## Canales de distribución\n\n- Chrome Web Store → %s\n- Edge Add-ons → %s\n- Firefox y Zen → %s\n' \
+            "${CHROME:-desactivado}" "${EDGE:-desactivado}" "${FIREFOX:-desactivado}" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$CHROME" != true && "$EDGE" != true && "$FIREFOX" != true ]]; then
+            printf '\nPaquetes de prueba. Activa un canal firmado para distribuir actualizaciones desde el navegador.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - run: node --test tests/*.test.cjs
       - run: python3 -m unittest discover -s tests -p test_extension_release.py
       - uses: actions/upload-artifact@v4
@@ -143,6 +169,8 @@ jobs:
           git diff --quiet -- firefox-updates.json && exit 0
           remote_sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/firefox-updates.json?ref=main" --jq .sha)"
           checked_sha="$(git rev-parse HEAD:firefox-updates.json)"
+          published_sha="$(git hash-object firefox-updates.json)"
+          if [[ "$published_sha" == "$remote_sha" ]]; then exit 0; fi
           if [[ "$checked_sha" != "$remote_sha" ]]; then
             echo "El canal cambió desde que empezó la publicación. Revisa el archivo antes de reintentar." >&2
             exit 1

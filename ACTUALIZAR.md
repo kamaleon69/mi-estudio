@@ -1,6 +1,6 @@
 # Actualizar Mi Estudio y la extensión
 
-Web **2026.12.11.8** · Extensión **2.4.1**
+Web **2026.12.14.1** · Extensión **2.4.2**
 
 La cuenta de Mi Estudio se prepara en Firebase una vez con las [instrucciones de configuración](cuentas/README.md). Después, los usuarios acceden desde **Ajustes → Cuenta y sincronización**. En móvil y ordenador, mantén pulsado el logo durante cinco segundos para abrir el acceso de administrador.
 
@@ -9,6 +9,12 @@ La cuenta de Mi Estudio se prepara en Firebase una vez con las [instrucciones de
 Usa **Añadir IA** en Ajustes o en Electude. Selecciona un proveedor, pega la clave y pulsa **Guardar y usar**. La [guía de instalación](ayuda/activar-extension.html) muestra los pasos para Chrome, Edge, Opera, Firefox y Zen.
 
 Cuando hay una versión nueva, **Pendientes** indica cómo actualizar la web y la extensión. En Electude las instalaciones sin preferencia guardada empiezan en **Rápido**. En ese modo aparecen primero las filas ya respaldadas mientras se comprueban las demás.
+
+## Sincronización de tareas
+
+La actualización automática, mientras Mi Estudio está visible, lee solo las plataformas que necesitan actualizarse. Si una sesión caduca, conserva la lista y podrás abrir el acceso desde **Actualizar**. La lectura en segundo plano mantiene la pestaña de Mi Estudio que estés usando. Moodle lee varios cursos en paralelo con un límite de tres consultas de curso.
+
+La pantalla de estado de la extensión indica si el navegador gestiona las actualizaciones. Si el canal de Firefox y Zen publica un XPI firmado, la guía y Ajustes ofrecen ese archivo para la instalación inicial. Las siguientes versiones llegan por el canal configurado en el manifiesto. En Chrome y Edge, instala la edición del canal oficial cuando esté publicada. Las carpetas cargadas en modo de desarrollador y los complementos temporales se reservan para probar.
 
 ## Classroom y tareas
 

@@ -1768,7 +1768,7 @@ $('#pSave').onclick = () => {
   cfg.electudeUrl = el || 'https://clotfje.electude.eu/srestore';
   const em = $('#pEmail').value.trim(); if(em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ toast('Ese correo no parece válido', 'err'); return; }
   cfg.classroomEmail = em; cfg.syncFrom = $('#pFrom').value || '2026-09-01';
-  saveCfg(); renderAll(); $('#pSaved').textContent = 'Guardado ✓'; setTimeout(() => $('#pSaved').textContent = '', 2500); toast('✅ Direcciones guardadas');
+  saveCfg(); renderAll(); scheduleExtensionSync(); $('#pSaved').textContent = 'Guardado ✓'; setTimeout(() => $('#pSaved').textContent = '', 2500); toast('✅ Direcciones guardadas');
 };
 $('#wipe').onclick = async () => { if(!confirm('¿Borrar tokens, borradores y tareas guardadas en este dispositivo?')) return; await reminderClient?.disable().catch(()=>{}); await accountClient?.signOut().catch(()=>{}); Object.keys(localStorage).filter(k => k.startsWith('me_')).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); try{ sessionStorage.setItem('me_wiped', '1'); }catch(e){} location.reload(); };
 
@@ -2379,7 +2379,46 @@ window.addEventListener('hashchange',reminderFromHash);
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type==='OPEN_REMINDER_TASK')openReminderTask(event.data.taskId);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueTaskReminders();});
 /* ---------- extensión «Mi Estudio · Sincronizar» (1 clic en el ordenador) ---------- */
-let extVersion = null, extBusy = false, extNotes = [],extPermissions=null,silentSync=false,syncTimeout;
+let extVersion=null,extBusy=false,extNotes=[],extPermissions=null,silentSync=false,syncTimeout;
+let activeSync=null,autoSyncTimer,extensionProtocol=1,extensionUpdateMode='unknown';
+const syncSources=['moodle','classroom'];
+const syncHour=60*60e3;
+function extensionSyncTargets(){
+  const from=fromTs();
+  return Object.fromEntries(syncSources.map(source=>{
+    const address=source==='moodle'?cfg.moodleUrl.trim().replace(/\/+$/,''):classroomPend();
+    return [source,address?address+'|'+from:''];
+  }));
+}
+function dueExtensionSources(targets,cache,retries,now=Date.now()){
+  return syncSources.filter(source=>{
+    const target=targets[source];
+    if(!target)return false;
+    const retry=retries[source];
+    if(retry?.target===target&&retry.until>now)return false;
+    const last=cache[source];
+    const sameTarget=last?.syncTarget===target;
+    return !sameTarget||now-(last.at||0)>=(last.partial?10*60e3:syncHour);
+  });
+}
+function quietRetry(source,wait){
+  const target=activeSync?.targets[source];
+  if(!target)return;
+  const retries=store.get('syncRetry',{});
+  if(wait)retries[source]={target,until:Date.now()+wait};else delete retries[source];
+  store.set('syncRetry',retries);
+}
+function scheduleExtensionSync(){
+  clearTimeout(autoSyncTimer);
+  if(!extVersion||extPermissions!==true||cfg.autoSync===false||extBusy||document.hidden||navigator.onLine===false)return;
+  autoSyncTimer=setTimeout(()=>extSync(true),1200);
+}
+function endExtensionSync(){
+  clearTimeout(syncTimeout);activeSync=null;extBusy=false;
+  $('#syncBtn').textContent='↻ Actualizar';
+  if($('#updDlg').open)renderUpd();
+  renderExt();
+}
 let classroomDraftTicket=null;
 function classroomWorkKey(address){
   try{
@@ -2422,8 +2461,10 @@ function applyClassroomWriting(ticket,text){
 // pasa tus claves de IA a tu extensión (se guardan solo en tu navegador) para la ayuda dentro de Electude
 function pushKeys(selectionExplicit = false){ if(!extVersion) return; window.postMessage({type: 'MS_EXT_KEYS', selectionExplicit, ...Providers.cleanKeys(cfg)}, location.origin); }
 window.addEventListener('message', e => {
-  if(e.source !== window || !e.data || typeof e.data.type !== 'string') return;
+  if(e.source !== window || e.origin!==location.origin || !e.data || typeof e.data.type !== 'string') return;
   const m = e.data;
+  if(['MS_EXT_SETUP_REQUIRED','MS_EXT_SYNC_FAILED','MS_EXT_PROGRESS','MS_EXT_RESULT','MS_EXT_DONE'].includes(m.type)&&
+     (!activeSync||(extensionProtocol>=2&&m.requestId!==activeSync.id)))return;
   if(m.type==='MS_EXT_HERE')requestClassroomDraft();
   if(m.type==='MS_EXT_CLASSROOM_DRAFT_RESULT'&&m.ticket===classroomDraftTicket){
     classroomDraftTicket=null;
@@ -2431,28 +2472,44 @@ window.addEventListener('message', e => {
     if(m.task)openClassroomDraft(m.task,m.target);
     else toast(m.error||'Vuelve a abrir el borrador desde Classroom.','err');
   }
-  if(m.type==='MS_EXT_PERMISSIONS'||m.type==='MS_PERMISSIONS_STATE'){extPermissions=m.ready===true;renderExt();}
-  if(m.type === 'MS_EXT_HERE'){ const first = !extVersion; extVersion = m.version || '1'; if(first){ pushKeys(); renderUpdBanner(); } if(first){ renderAll(); if(location.hash === '#autosync'){ history.replaceState(null, '', location.pathname); extSync(); } else if(cfg.autoSync !== false && extPermissions!==false){ const last = Math.min(...['moodle', 'classroom'].map(k => (data[k] && data[k].via === 'marcador' && data[k].at) || 0)); if(Date.now() - last > 3600e3) setTimeout(() => extSync(true), 1200); } } }
+  if(m.type==='MS_EXT_PERMISSIONS'||m.type==='MS_PERMISSIONS_STATE'){
+    const changed=extPermissions!==m.ready;
+    extPermissions=m.ready===true;renderExt();
+    if(changed)scheduleExtensionSync();
+  }
+  if(m.type==='MS_EXT_HERE'){
+    const first=!extVersion,changed=extVersion!==m.version||extensionUpdateMode!==m.updateMode;
+    extVersion=m.version||'1';extensionProtocol=m.syncProtocol===2?2:1;
+    extensionUpdateMode=['automatic','manual'].includes(m.updateMode)?m.updateMode:'unknown';
+    if(first){pushKeys();renderAll();}
+    if(changed){renderUpdBanner();renderExt();}
+    if(first&&location.hash==='#autosync'){
+      history.replaceState(null,'',location.pathname);extSync();
+    }else if(first)scheduleExtensionSync();
+  }
   if(m.type === 'MS_EXT_AI_PREFS' && Object.hasOwn(Providers.NAMES, m.provider)){ cfg.aiProvider = m.provider; cfg.geminiSlot = m.geminiSlot || 'primary'; saveCfg(); renderAICfg(); renderAIBtn(); if(!ai.busy) renderAI(); }
   if(m.type === 'MS_EXT_START') extSync();
   if(m.type === 'MS_EXT_IMAGE' && typeof m.dataUrl === 'string' && /^data:image\/(jpeg|png);base64,/.test(m.dataUrl)){ $$('dialog[open]').forEach(d => { if(d.id !== 'ai') d.close(); }); askWithImage(m.dataUrl); }
   if(m.type === 'MS_EXT_ELEC_OPENED') toast(m.existing ? '↗ Electude ya estaba abierto: te llevo a esa pestaña' : '↗ Abriendo Electude…');
   if(m.type === 'MS_EXT_CAPERR') toast(m.text || 'Abre Electude con el enunciado y vuelve a probar', 'err');
-  if(m.type==='MS_EXT_SETUP_REQUIRED'){extNotes.push('⚠️ '+m.text);}
+  if(m.type==='MS_EXT_SETUP_REQUIRED'){extNotes.push('⚠️ '+(m.text||'Concede los permisos para sincronizar.'));}
   if(m.type==='MS_EXT_SYNC_FAILED'){
-    clearTimeout(syncTimeout);
-    extBusy=false;$('#syncBtn').textContent='↻ Actualizar';renderUpd();
-    msg('La extensión no respondió. Recarga Mi Estudio y vuelve a sincronizar.','err');
+    const error=m.error||'La extensión no respondió. Recarga Mi Estudio y vuelve a sincronizar.';
+    for(const source of activeSync.sources)quietRetry(source,m.busy?60000:10*60e3);
+    endExtensionSync();
+    $('#updProg').textContent=silentSync?'':error;
+    if(!silentSync)msg(esc(error),'err');
+    return;
   }
   if(m.type === 'MS_EXT_PROGRESS'){
     if(!extBusy)return;
     const text=esc(m.text);
-    if(m.login&&['moodle','classroom'].includes(m.source)){
+    if(m.login&&!silentSync&&syncSources.includes(m.source)){
       const id='syncLogin_'+m.source, area=$('#updProg');
       if(!area.querySelector('[data-login="'+m.source+'"]')){
         const line=document.createElement('div');line.dataset.login=m.source;
         line.innerHTML=text+' <button class="btn small" type="button" id="'+id+'">Abrir '+esc(SRC[m.source])+'</button>';
-        line.querySelector('button').onclick=()=>window.postMessage({type:'MS_EXT_SYNC_LOGIN',source:m.source},location.origin);
+        line.querySelector('button').onclick=()=>window.postMessage({type:'MS_EXT_SYNC_LOGIN',source:m.source,requestId:activeSync?.id},location.origin);
         area.append(line);
       }
       if(!$('#updDlg').open)msg(text+' <button class="btn small" type="button" id="showSyncLogin">Ver sincronización</button>','info');
@@ -2464,44 +2521,78 @@ window.addEventListener('message', e => {
     }
   }
   if(m.type === 'MS_EXT_RESULT'){
-    const r = m.result || {};
-    if(['moodle','classroom'].includes(r.src))$('#updProg').querySelector('[data-login="'+r.src+'"]')?.remove();
-    if(r.error){ extNotes.push('⚠️ ' + (r.src ? SRC[r.src] + ': ' : '') + r.error.replace(/^Mi Estudio: /, '')); }
-    else if(importData(r)){ if(r.partial)extNotes.push('⚠️ '+SRC[r.src]+' solo pudo leerse en parte. Se conservan las tareas anteriores.'); extNotes.push(syncNote.replace(/ <button[\s\S]*$/, '')); renderAll(); if($('#updDlg').open) renderUpd(); }
+    const result=m.result||{},source=result.src;
+    if(syncSources.includes(source)){
+      $('#updProg').querySelector('[data-login="'+source+'"]')?.remove();
+      if(!activeSync.sources.includes(source)||activeSync.targets[source]!==extensionSyncTargets()[source])return;
+    }
+    if(result.needsLogin){quietRetry(source,10*60e3);return;}
+    if(result.error){
+      quietRetry(source,10*60e3);
+      extNotes.push('⚠️ '+(SRC[source]?SRC[source]+': ':'')+String(result.error).replace(/^Mi Estudio: /,''));
+    }else if(importData(result,{navigate:false,announce:false,syncTarget:activeSync.targets[source]})){
+      quietRetry(source,0);
+      if(result.partial)extNotes.push('⚠️ '+SRC[source]+' solo pudo leerse en parte. Se conservan las tareas anteriores compatibles.');
+      extNotes.push(syncNote.replace(/ <button[\s\S]*$/,''));
+      renderPending();renderStudy();renderPhoneBits();queueTaskReminders();accountClient?.queue();
+      if($('#updDlg').open)renderUpd();
+    }else quietRetry(source,10*60e3);
   }
-  if(m.type === 'MS_EXT_DONE'){
-    clearTimeout(syncTimeout);
-    extBusy = false; $('#syncBtn').textContent = '↻ Actualizar';
-    if($('#updDlg').open)renderUpd();
-    $('#updProg').innerHTML = extNotes.map(n => esc(n)).join('<br>');
+  if(m.type==='MS_EXT_DONE'){
+    endExtensionSync();
+    $('#updProg').innerHTML=extNotes.map(esc).join('<br>');
     if(m.cancelled){
       $('#updProg').textContent='Sincronización cancelada.';
-      msg('Sincronización cancelada. Se conservan las listas ya recibidas.','info');
+      if(!silentSync)msg('Sincronización cancelada. Se conservan las listas ya recibidas.','info');
       return;
     }
-    const ok = extNotes.some(n => n.startsWith('✅'));
-    stickyMsg = true;
-    if(!silentSync||extNotes.some(note=>note.startsWith('⚠')))msg(extNotes.map(note=>esc(note)).join('<br>') + (ok && !isTouch() ? ' <button class="btn small primary" type="button" onclick="showQR()">📱 Pasar al móvil</button>' : ''), ok ? 'ok' : 'err');
-    if(!silentSync)toast(ok ? '✅ Sincronización terminada' : 'No se pudo sincronizar', ok ? 'ok' : 'err');
-    extNotes = [];
+    const ok=extNotes.some(note=>note.startsWith('✅'));
+    if(!silentSync){
+      stickyMsg=true;
+      msg(extNotes.map(esc).join('<br>')+(ok&&!isTouch()?' <button class="btn small primary" type="button" onclick="showQR()">📱 Pasar al móvil</button>':''),ok?'ok':'err');
+      toast(ok?'✅ Sincronización terminada':'No se pudo sincronizar',ok?'ok':'err');
+    }
+    extNotes=[];
   }
 });
-window.postMessage({type: 'MS_EXT_PING'}, '*');
+window.postMessage({type:'MS_EXT_PING'},location.origin);
+window.addEventListener('storage',event=>{
+  if(event.key!=='me_cache'||!event.newValue)return;
+  const saved=store.get('cache',{}),targets=extensionSyncTargets();
+  const newer=syncSources.filter(source=>saved[source]?.syncTarget&&saved[source].syncTarget===targets[source]&&saved[source].at>(data[source]?.at||0));
+  if(!newer.length)return;
+  for(const source of newer)data[source]=saved[source];
+  data.at=Math.max(data.at||0,saved.at||0);
+  renderPending();renderStudy();renderPhoneBits();queueTaskReminders();
+});
+window.addEventListener('online',scheduleExtensionSync);
+document.addEventListener('visibilitychange',scheduleExtensionSync);
+setInterval(scheduleExtensionSync,5*60e3);
 function extSync(silent=false){
-  if(!extVersion) return false;
+  if(!extVersion)return false;
+  if(silent&&(cfg.autoSync===false||extPermissions!==true||document.hidden||navigator.onLine===false||extBusy))return true;
   if(extPermissions===false){window.postMessage({type:'MS_EXT_OPEN_SETUP'},location.origin);toast('Completa primero los permisos iniciales de la extensión.');return true;}
-  if(extBusy){ toast('Ya se está sincronizando…', 'err'); return true; }
-  extBusy = true; extNotes = [];silentSync=silent===true;
+  if(extBusy)return true;
+  const targets=extensionSyncTargets();
+  const sources=silent?dueExtensionSources(targets,store.get('cache',data),store.get('syncRetry',{})):syncSources.filter(source=>targets[source]);
+  if(!sources.length){if(!silent)toast('Revisa las direcciones de tus plataformas en Ajustes.','err');return true;}
+  const requestId=extensionProtocol>=2?crypto.randomUUID():undefined;
+  activeSync={id:requestId,sources,targets};
+  extBusy=true;extNotes=[];silentSync=silent;
+  const cancel=()=>window.postMessage({type:'MS_EXT_SYNC_CANCEL',requestId},location.origin);
   syncTimeout=setTimeout(()=>{
-    extBusy=false;$('#syncBtn').textContent='↻ Actualizar';renderUpd();
-    $('#updProg').textContent='La sincronización tardó demasiado. Vuelve a intentarlo.';
+    for(const source of sources)quietRetry(source,10*60e3);
+    cancel();endExtensionSync();
+    $('#updProg').textContent=silent?'':'La sincronización tardó demasiado. Vuelve a intentarlo.';
   },285000);
-  $('#updProg').innerHTML='<p id="syncProgressText" role="status">Preparando Moodle y Classroom…</p><button id="cancelSync" class="btn small" type="button">Cancelar sincronización</button>';
-  $('#cancelSync').onclick=()=>{ $('#cancelSync').disabled=true;window.postMessage({type:'MS_EXT_SYNC_CANCEL'},location.origin); };
+  $('#updProg').innerHTML='<p id="syncProgressText" role="status">Preparando '+sources.map(source=>SRC[source]).join(' y ')+'…</p><button id="cancelSync" class="btn small" type="button">Cancelar sincronización</button>';
+  $('#cancelSync').onclick=()=>{$('#cancelSync').disabled=true;cancel();};
   if($('#updDlg').open)renderUpd();
-  $('#syncBtn').innerHTML = '<span class="spin"></span> Sincronizando';
-  if(!silentSync)msg('Sincronizando Moodle y Classroom en segundo plano.','info');
-  window.postMessage({type: 'MS_EXT_SYNC', what: ['moodle', 'classroom'], moodleUrl: cfg.moodleUrl, classroomBase: classroomBase(), classroomUrl: classroomPend(), from: fromTs()}, '*');
+  if(!silent){
+    $('#syncBtn').innerHTML='<span class="spin"></span> Sincronizando';
+    msg('Sincronizando '+sources.map(source=>SRC[source]).join(' y ')+' en segundo plano.','info');
+  }
+  window.postMessage({type:'MS_EXT_SYNC',requestId,automatic:silent,what:sources,moodleUrl:cfg.moodleUrl,classroomUrl:classroomPend(),from:fromTs()},location.origin);
   return true;
 }
 
@@ -2567,7 +2658,7 @@ function __msSync(APP, OPTS){
       const sk = (window.M && M.cfg && M.cfg.sesskey) || ((document.documentElement.innerHTML.match(/"sesskey":"([^"]+)"/) || [])[1]);
       if(sk && window.M){
         const root = (M.cfg && M.cfg.wwwroot) || location.origin;
-        const call = async (n, a) => { const r = await fetch(root + '/lib/ajax/service.php?sesskey=' + sk + '&info=' + n, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify([{index: 0, methodname: n, args: a}])}); const j = await r.json(); if(j[0].error) throw new Error((j[0].exception && j[0].exception.message) || n); return j[0].data; };
+        const call = async (n, a) => { const r = await fetch(root + '/lib/ajax/service.php?sesskey=' + sk + '&info=' + n, {method: 'POST', signal: AbortSignal.timeout(12000), headers: {'Content-Type': 'application/json'}, body: JSON.stringify([{index: 0, methodname: n, args: a}])}); const j = await r.json(); if(j[0].error) throw new Error((j[0].exception && j[0].exception.message) || n); return j[0].data; };
         const now = Math.floor(Date.now() / 1000);
         prog('leyendo tareas pendientes…');
         const ev = await call('core_calendar_get_action_events_by_timesort', {timesortfrom: Math.floor(FROM / 1000), limitnum: 50});
@@ -2575,11 +2666,21 @@ function __msSync(APP, OPTS){
         const tasks = (ev.events || []).map(e => ({id: (String(e.url || '').match(/id=(\d+)/) || [])[1] || ('e' + e.id), title: e.activityname || e.name, course: e.course ? e.course.fullname : '', due: e.timesort * 1000, url: e.url || e.viewurl, kind: e.modulename, action: e.action ? e.action.name : '', late: !!e.overdue, status: e.overdue || e.timesort < now ? 'missing' : 'pending'}));
         const seen = new Set(tasks.map(t => String(t.id)));
         /* tareas entregadas / calificadas / no presentadas: estado de cada tarea del curso */
-        const todo = [];
-        for(const c of (cs.courses || [])){
-          try{ const st = await call('core_courseformat_get_state', {courseid: c.id}); const S = typeof st === 'string' ? JSON.parse(st) : st;
-            (S.cm || []).filter(m => m.module === 'assign' && m.uservisible !== false && !seen.has(String(m.id))).forEach(m => todo.push({cm: m, course: c.fullname})); }catch(e){}
+        const courses=cs.courses||[], groups=[];
+        let nextCourse=0;
+        async function readCourses(){
+          while(nextCourse<courses.length){
+            const index=nextCourse++, course=courses[index];
+            try{
+              const response=await call('core_courseformat_get_state',{courseid:course.id});
+              const state=typeof response==='string'?JSON.parse(response):response;
+              groups[index]=(state.cm||[]).filter(item=>item.module==='assign'&&item.uservisible!==false)
+                .map(cm=>({cm,course:course.fullname}));
+            }catch{partial=true;}
+          }
         }
+        await Promise.all([readCourses(),readCourses(),readCourses()]);
+        const todo=groups.flat();
         let done = 0;
         const worker = async () => { for(;;){ const it = todo.shift(); if(!it) return; try{
           const html = await fetch(it.cm.url, {credentials: 'include'}).then(r => r.text());
@@ -2691,7 +2792,7 @@ function importSync(){
   catch(e){ msg('No se pudo leer la sincronización.', 'err'); return false; }
   return importData(d);
 }
-function importData(d){
+function importData(d,{navigate=true,announce=true,syncTarget}={}){
   if(!d || !['moodle', 'classroom', 'electude'].includes(d.src) || !Array.isArray(d.tasks)) return false;
   const clean = v => typeof v === 'string' ? v.slice(0, 500) : v;
   const okUrl = u => typeof u === 'string' && /^https:\/\//.test(u) ? u : '';
@@ -2701,15 +2802,20 @@ function importData(d){
   if(account&&cfg.classroomEmail&&account!==cfg.classroomEmail.toLowerCase()){
     const warning='La cuenta detectada de Classroom es '+account+'. Selecciona la prevista o cambia el correo en Ajustes.';
     if(extBusy)extNotes.push('⚠️ '+warning);
-    msg(esc(warning),'err');
+    if(announce)msg(esc(warning),'err');
     return false;
   }
   const previous=data[d.src];
-  data[d.src] = {via: 'marcador', at: d.at || Date.now(),...(account?{account}:{}),...(accountIndex?{accountIndex}:{}),
+  const origin=value=>{try{return new URL(value).origin;}catch{return '';}};
+  const site=d.src==='moodle'?origin(d.site||d.tasks[0]?.url):'';
+  const previousSite=previous?.syncSite||origin(previous?.tasks?.[0]?.url);
+  if(syncTarget&&previous?.syncTarget===syncTarget&&Number(d.at)<previous.at)return false;
+  data[d.src] = {via: 'marcador', at: d.at || Date.now(),partial:d.partial===true,...(site?{syncSite:site}:{}),...(syncTarget?{syncTarget}:{}),...(account?{account}:{}),...(accountIndex?{accountIndex}:{}),
     tasks: d.tasks.slice(0, 300).filter(t => !(typeof t.due === 'number' && FROMTS && t.due < FROMTS)).map(t => ({id: d.src[0] + 's' + clean(String(t.id)), src: d.src, title: clean(t.title) || '(sin título)', desc: typeof t.desc==='string'?t.desc.slice(0,12000):'', attachments:taskAttachments(t.attachments), course: clean(t.course) || '', due: typeof t.due === 'number' ? t.due : null, dueText: clean(t.dueText) || '', url: okUrl(t.url), kind: clean(t.kind) || '', action: clean(t.action) || '', status: ['pending', 'missing', 'submitted', 'graded'].includes(t.status) ? t.status : undefined, grade: typeof t.grade === 'string' ? t.grade.slice(0, 20) : '', late: !!t.late && (t.status === 'missing' || (typeof t.due === 'number' && t.due < Date.now()))})),
     courses: (d.courses || []).slice(0, 100).map(c => ({id: clean(String(c.id)), name: clean(c.name), url: okUrl(c.url)}))};
   const sameAccount=d.src!=='classroom'||(account?account===previous?.account:!previous?.account&&accountIndex===(previous?.accountIndex||''));
-  if(d.partial===true&&previous?.via==='marcador'&&sameAccount){
+  const sameSite=d.src!=='moodle'||(site&&site===previousSite);
+  if(d.partial===true&&previous?.via==='marcador'&&sameAccount&&sameSite){
     for(const list of ['tasks','courses']){
       const items=new Map((previous[list]||[]).map(item=>[item.id,item]));
       for(const item of data[d.src][list]){
@@ -2724,8 +2830,8 @@ function importData(d){
   const cnt = {pending: 0, missing: 0, done: 0}; data[d.src].tasks.forEach(t => { const st = statusOf(t); cnt[st === 'graded' || st === 'submitted' ? 'done' : st]++; });
   syncNote = `✅ ${SRC[d.src]} sincronizado: ${cnt.pending} pendientes · ${cnt.missing} sin presentar · ${cnt.done} entregadas.`;
   if(!isTouch()) syncNote += ' <button class="btn small primary" type="button" onclick="showQR()">📱 Pasar al móvil</button>';
-  msg(syncNote, 'ok');
-  $$('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'pend')); $$('main section').forEach(x => x.classList.toggle('on', x.id === 'pend'));
+  if(announce)msg(syncNote,'ok');
+  if(navigate){$$('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'pend'));$$('main section').forEach(x => x.classList.toggle('on', x.id === 'pend'));}
   return true;
 }
 window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
@@ -2733,8 +2839,9 @@ window.addEventListener('hashchange', () => { if(importSync()) renderAll(); });
 const extensionBrowser=()=>MiEstudioBrowser.detect(navigator.userAgent);
 const isGecko=()=>extensionBrowser().temporary===true;
 /* ---------- avisos de versión nueva (lee version.json de GitHub) ---------- */
-const APP_VERSION = '2026.12.11.8';
-let LATEST = {app: APP_VERSION, extension: '2.4.1'};
+const APP_VERSION = '2026.12.14.1';
+let LATEST = {app: APP_VERSION, extension: '2.4.2'};
+let firefoxRelease=null;
 const vLess = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, {numeric: true}) < 0;
 const extOutdated = () => !!extVersion && vLess(extVersion, LATEST.extension);
 async function checkVersions(){
@@ -2742,6 +2849,7 @@ async function checkVersions(){
     const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if(!r.ok) return;
     const v = await r.json(); if(v && typeof v === 'object') LATEST = Object.assign(LATEST, v);
   }catch(e){ return; }
+  if(isGecko())firefoxRelease=await MiEstudioBrowser.loadFirefoxRelease('firefox-updates.json')||firefoxRelease;
   renderUpdBanner();renderExt();
 }
 function extensionUpdateSteps(browser){
@@ -2749,6 +2857,8 @@ function extensionUpdateSteps(browser){
   return '<li>Extrae el ZIP nuevo en la carpeta de la extensión y reemplaza los archivos.</li><li>Abre el gestor de extensiones y pulsa <strong>Recargar</strong> en Mi Estudio.</li><li>Recarga Mi Estudio y Electude.</li>';
 }
 function extensionUpdateCard(browser){
+  if(extensionUpdateMode==='automatic')return `<p>Instalada v${esc(extVersion)}. El navegador aplica las próximas versiones cuando están disponibles en tu canal.</p>`;
+  if(browser.temporary&&firefoxRelease)return `<p>El XPI firmado v${esc(firefoxRelease.version)} se instala una vez. Firefox y Zen comprueban las próximas versiones.</p><a class="btn small primary" href="${esc(firefoxRelease.url)}">Obtener XPI firmado</a>`;
   return `<p>Tu versión ${esc(extVersion||'sin detectar')} · Nueva ${esc(LATEST.extension)}</p>
     <div class="row"><a class="btn small primary" href="${browser.zip}" download>Descargar para ${esc(browser.name)}</a>
     <a class="btn small" href="ayuda/activar-extension.html#actualizar">Ver con imágenes</a></div>
@@ -2788,7 +2898,7 @@ function renderUpdBanner(showExtension=false){
 function renderExt(){
   const box=$('#extBox'),card=$('#extCard'),browser=extensionBrowser();if(!box)return;
   card.hidden=isTouch()&&!extVersion&&!(isGecko()&&platform()==='android');
-  if(extOutdated()){
+  if(extOutdated()&&extensionUpdateMode!=='automatic'){
     box.innerHTML='<button class="btn primary" id="extOldBtn" type="button">Ver actualización de la extensión</button>';
     $('#extOldBtn').onclick=()=>{$('nav button[data-tab=pend]').click();$('#verBanner').scrollIntoView();};
     return;
@@ -2798,10 +2908,12 @@ function renderExt(){
     $('#extPrepare').onclick=()=>window.postMessage({type:'MS_EXT_OPEN_SETUP'},location.origin);return;
   }
   if(extVersion){
-    box.innerHTML=`<p class="meta small">Instalada · v${esc(extVersion)}</p><button class="btn primary" id="extSyncNow" type="button">Sincronizar ahora</button>
-    <label class="check" style="margin-top:10px"><input type="checkbox" id="autoSyncChk" ${cfg.autoSync!==false?'checked':''}><span>Sincronizar al abrir si ha pasado una hora</span></label>`;
+    box.innerHTML=`<p class="meta small">Instalada · v${esc(extVersion)}${extensionUpdateMode==='automatic'?' · Actualizaciones del navegador':''}</p><button class="btn primary" id="extSyncNow" type="button">Sincronizar ahora</button>
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="autoSyncChk" ${cfg.autoSync!==false?'checked':''}><span>Actualizar en segundo plano mientras Mi Estudio esté abierto</span></label>`;
     $('#extSyncNow').onclick=()=>extSync();
-    $('#autoSyncChk').onchange=e=>{cfg.autoSync=e.target.checked;saveCfg();};
+    $('#autoSyncChk').onchange=e=>{cfg.autoSync=e.target.checked;saveCfg();scheduleExtensionSync();};
+  }else if(browser.temporary&&firefoxRelease&&!browser.mobile){
+    box.innerHTML=`<a class="btn primary" href="${esc(firefoxRelease.url)}">Obtener XPI firmado para ${esc(browser.name)}</a>`;
   }else if(browser.zip&&!browser.mobile){
     box.innerHTML=`<a class="btn primary" href="${browser.zip}" download>Descargar para ${esc(browser.name)}</a>`;
   }else box.innerHTML='<p>Consulta los navegadores compatibles en la guía.</p>';

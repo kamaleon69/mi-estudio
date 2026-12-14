@@ -3,9 +3,17 @@
   const detected=MiEstudioBrowser.detect(navigator.userAgent);
   const picker=byId('browser');
   if(detected.zip)picker.value=detected.id;
+  let signedRelease=null;
   const render=()=>{
     const profile=MiEstudioBrowser.profiles[picker.value];
     const temporary=profile.temporary===true;
+    const signed=byId('signedFirefox');
+    signed.hidden=!temporary||!signedRelease;
+    if(!signed.hidden){
+      const link=byId('signedFirefoxLink');
+      link.href=signedRelease.url;
+      link.textContent='Obtener XPI firmado v'+signedRelease.version;
+    }
     byId('chromium').hidden=byId('updateChromium').hidden=temporary;
     byId('gecko').hidden=byId('updateGecko').hidden=!temporary;
     if(!temporary){
@@ -21,4 +29,5 @@
     catch{byId('copyStatus').textContent='Copia la dirección que aparece arriba.';}
   };
   render();
+  MiEstudioBrowser.loadFirefoxRelease('../firefox-updates.json').then(release=>{signedRelease=release;render();});
 })();
